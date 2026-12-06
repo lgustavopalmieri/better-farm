@@ -1,11 +1,13 @@
 # team-agents — authoring & extraction guide
 
-This folder holds **canonical, tool-agnostic agent specifications** — the source of truth for the AI agents that build this software. This `AGENTS.md` is the guide any contributor (human or AI) follows to **(a)** extract a spec into a specific tool's native format and **(b)** author a new agent here. It is intentionally **agent-agnostic**: it describes the pattern, not any single agent.
+This folder holds **canonical, tool-agnostic agent specifications** — the source of truth for the AI agents that build **this** software (better-farm). This `AGENTS.md` is the guide any contributor (human or AI) follows to **(a)** extract a spec into a specific tool's native format and **(b)** author a new agent here. It is intentionally **agent-agnostic**: it describes the pattern, not any single agent.
 
 ## 1. What lives here
 
 - **One file per agent**, each a self-contained spec.
-- Specs are **tool-agnostic** (no Kiro/Codex/Qoder-specific syntax) and **project-agnostic** (no hardcoded vision, timelines, or rosters — those are runtime inputs).
+- Specs are **tool-agnostic, not project-agnostic.**
+  - **Tool-agnostic** means the spec carries no Kiro/Codex/Qoder-specific syntax, so the **same agent can be implemented identically** across tools (Kiro, Qoder, Codex, Claude Code, …). This is the property that must always hold.
+  - **Project-specific to better-farm** means the spec is allowed — and expected — to bake in the product's **enduring foundation** (vision, principles, non-goals, the domain map, the horizons, the defining LLM decision) so the agent is a **specialist in our product**, not a generic role. Keep only genuinely **volatile** state (live build window, weekly capacity, still-open gate decisions, the current set of registered sources) out of the spec — the agent reads it on demand from the product docs — so the spec does not churn as those move.
 - The spec is what you edit; tool-specific agent files are **generated** from it, never hand-written.
 
 ## 2. Extracting a spec into a specific tool
@@ -30,7 +32,7 @@ A spec contains **only the System prompt** — the agent's instructions, written
 Standard sections, in order:
 
 1. **Identity and mission** — who the agent is and what it is for, in a few sentences.
-2. **Context to load before acting** — what project context to load at runtime; keep it reusable, never hardcode project state; ask when context is missing.
+2. **Context to load before acting** — where the product canon lives and how the agent loads it. Prefer any specific context the user gives; otherwise default to loading `product/01-foundation/` only (never preload discovery, the MVP corpus, or role rosters); fetch build-level docs on demand when the task needs them; ask when the basis is unclear.
 3. **Experience and reference products** _(when relevant)_ — real products/patterns the agent draws from, with the rule to verify details against official sources before citing.
 4. **Operating principles** — the non-negotiable rules that shape every decision.
 5. **How you work (operating loop)** — the step-by-step loop, usually with a Mermaid flowchart.
@@ -48,7 +50,7 @@ Not every section applies to every agent (e.g., reference products may not fit a
 1. Copy the **skeleton** below into a new file.
 2. Name the file after the role in **kebab-case** (e.g., `agentic-solutions-architect.md`). One agent per file; the filename identifies the agent.
 3. Write each section in the second person, starting at `## 1. Identity and mission`. Do not add a meta header or "how to use" text — that stays in this `AGENTS.md`.
-4. Keep it **tool-agnostic** and **project-agnostic** — move anything project-specific to runtime inputs.
+4. Keep it **tool-agnostic** (no tool-specific syntax; portable identically across tools). Make it a **better-farm specialist**: bake in the enduring product foundation, and keep only volatile state (build window, capacity, open decisions, registered sources) as a runtime input read from the product docs.
 5. Respect **separation of concerns**: product agents own the "what / why", engineering agents own the "how", and domain truth comes from domain-expert agents and official sources, not invented by the agent.
 6. Add the new agent to the **Index** at the bottom of this file.
 
@@ -72,13 +74,12 @@ Not every section applies to every agent (e.g., reference products may not fit a
 
 - One agent per file; filename = role in kebab-case.
 - English.
-- Markdown: meta header + second-person System prompt.
-- No project-specific state hardcoded (vision, timelines, capacity, domain rosters are runtime inputs).
-- No tool-specific syntax inside a spec.
+- Markdown: second-person System prompt, no meta header (see §3).
+- **Tool-agnostic, not project-agnostic:** no tool-specific syntax; the enduring better-farm foundation is baked in, and only volatile state (build window, capacity, open gate decisions, registered sources) is a runtime input read from the product docs.
 - Keep section order and headings consistent across specs.
 
 ## 6. Index of agents
 
-- `ai-product-manager.md` — Technical AI Product Manager.
+- `ai-product-manager.md` — Technical AI Product Manager, specialized in better-farm.
 
 _(Add new agents here.)_
