@@ -1,0 +1,1 @@
+# protocolos e camada de entrada para a aplicação. inicialmente usaremos apenas http mas poderia ser grpc no futuro

@@ -1,0 +1,1 @@
+#  constantes, permissões especificas do dominio, ou acessórios de regras que serão aplicadas no método de create. 

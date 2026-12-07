@@ -1,0 +1,1 @@
+#  usecase é a camada de aplicação onde orquestra o fluxo de dados.

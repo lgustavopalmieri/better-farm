@@ -1,0 +1,1 @@
+# entidade de dominio pura com todos os campos. DDD tático apenas com a interface completa a interface completa
