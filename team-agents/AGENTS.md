@@ -81,5 +81,6 @@ Not every section applies to every agent (e.g., reference products may not fit a
 ## 6. Index of agents
 
 - `ai-product-manager.md` — Technical AI Product Manager, specialized in better-farm.
+- `software-solutions-architect.md` — Software & Solutions Architect (DDD + agentic AI), specialized in better-farm; owns the architecture decisions and writes them into `architecture/`.
 
 _(Add new agents here.)_
