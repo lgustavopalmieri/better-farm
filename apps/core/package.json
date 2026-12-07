@@ -1,0 +1,13 @@
+{
+  "name": "@better-farm/core",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Thin Turborepo wrapper around the Python FastAPI core service. Real build/test is poetry.",
+  "scripts": {
+    "build": "poetry install",
+    "dev": "poetry run uvicorn core.main:app --reload --host 0.0.0.0 --port 8000",
+    "start": "poetry run uvicorn core.main:app --host 0.0.0.0 --port 8000",
+    "lint": "poetry run ruff check .",
+    "test": "poetry run pytest"
+  }
+}
