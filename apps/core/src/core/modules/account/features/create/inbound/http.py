@@ -1,1 +1,2 @@
-# protocolos e camada de entrada para a aplicação. inicialmente usaremos apenas http mas poderia ser grpc no futuro
+# Entry layer for the slice (inbound adapter). HTTP for now; gRPC is possible later.
+# Implemented in a later phase — the domain layer is deliberately built first.
