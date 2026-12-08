@@ -92,7 +92,7 @@ src/core/
     clock/         clock.py  fake.py   #   Clock port + FixedClock test double
     ids/           ids.py    fake.py   #   IdGenerator port + SequentialIdGenerator test double
     unit_of_work/  unit_of_work.py     #   generic UnitOfWork[TContext] port (one transaction)
-    tests/         factories/ unit_of_work.py   #   data builders + generic FakeUnitOfWork; later: testcontainers
+    tests/         factories/ unit_of_work.py testcontainers/   #   builders + generic FakeUnitOfWork + Postgres container
   modules/
     account/                       # Account aggregate (the tenant) + its features
       entity.py                    #   Account + AccountId + AccountStatus + name constants — DATA ONLY
@@ -109,12 +109,29 @@ src/core/
           usecase.py               #     CreateAccountUsecase: build → persist + outbox, atomically
           usecase_test.py
         inbound/  http.py          #   HTTP handler + schema (shape validation) + wire — next
-        outbound/ repository.py    #   real adapters: DB, IdP, outbox, email — next
+        outbound/postgres/         #   SQLAlchemy adapters (data-mapper: rows <-> entities)
+          repositories.py          #     Account/User/Membership repositories
+          outbox.py                #     writes the event row in the same transaction
+          unit_of_work.py          #     wraps engine.begin(); exposes repos + outbox
+          unit_of_work_integration_test.py   #   @pytest.mark.integration (Testcontainers)
         wire.py                    #   dependency injection — next
     user/        { entity.py }     #   User + UserId + UserStatus + IdpSubject + name constant
     membership/  { entity.py }     #   Membership + MembershipId + MembershipStatus
     role/        { entity.py }     #   Role
+  platform/database/postgres/      # the DB is platform; Postgres is explicit here
+    metadata.py                    #   the single shared MetaData + schema names + naming convention
+    tables/                        #   table definitions by context (not one-per-module)
+      identity.py                  #     accounts/users/memberships (schema identity)
+      outbox.py                    #     outbox (schema platform)
+    engine.py                      #   create_db_engine
+    migration.py                   #   make_alembic_config(url) — the runner tests + ops reuse
+    alembic.ini                    #   migrations config (paths via %(here)s, ini-relative)
+    migrations/                    #   env.py + versions/ (the versioned history)
+    migrations_integration_test.py #   upgrade/downgrade round-trip + `alembic check` (no drift)
 ```
+
+The Testcontainers fixture (`shared/tests/testcontainers/`) builds the schema with
+`alembic upgrade head`, so feature integration tests run against the production schema.
 
 Conventions:
 
@@ -162,8 +179,34 @@ Conventions:
   clean exit, rollback on error); create-account is a **public bootstrap** (no authz check);
   IdP provisioning and the OpenFGA owner tuple are **listener reactions** to `account.created`
   (off the transaction, no dual-write).
-- **Next:** `outbound/` adapters (Postgres repositories + outbox + unit of work) on
-  Testcontainers; `inbound/http.py` (+ pydantic schema aggregating shape errors) and `wire.py`;
+- **Done (outbound):** SQLAlchemy Core tables (schema-per-context: `identity` + `platform`),
+  the Postgres repositories, the outbox adapter (event -> row, same transaction), and the
+  `SqlAlchemyCreateAccountUnitOfWork` (wraps `engine.begin()`). Integration tests run the real
+  use case against a **Testcontainers Postgres** whose schema is built by **running the real
+  Alembic migrations** (dev/prod parity, ADR-0011) — the testcontainers fixture does
+  `alembic upgrade head`, not `create_all`. 4 integration tests pass: persists the graph +
+  outbox; duplicate email rolls back; the DB unique index is the guard even without the
+  pre-check; and the migrations apply, match the metadata (`alembic check` = no drift), and
+  reverse cleanly.
+- **Safety at the DB, performance via indexes** (your rule): uniqueness is enforced by the DB
+  — `uq_users_email` and `uq_memberships_account_user` — and the repository **translates a
+  unique violation into `EmailAlreadyRegistered`**, so a race still fails as a clean 409, not a 500. The `email_exists` check is only the friendly pre-check. Indexes for performance:
+  `ix_memberships_user_id` (user → accounts reverse lookup) and `ix_outbox_published_at` (relay
+  polling). Names are deterministic (naming convention) so migrations are stable.
+- **Decisions (outbound):** SQLAlchemy **Core** (not ORM models) so entities stay pure data
+  (data-mapper in the repositories); **psycopg3**, synchronous. Integration tests sit behind the
+  `integration` marker (`pnpm --filter @better-farm/core test:integration`), out of the fast
+  unit loop (ADR-0011).
+- **Migrations (Alembic), run as a separate step — never per-pod/boot.** Everything lives
+  under `platform/database/postgres/` (the DB is platform; Postgres is explicit): `alembic.ini`
+  (paths via `%(here)s`, so it is cwd-independent), `migrations/env.py` (reads `DATABASE_URL`,
+  `target_metadata` = our tables) + the first migration (`86707eee064b`, autogenerated then
+  edited to create the `identity`/`platform` schemas).
+  `create_schema_and_tables` stays **test-only**; production runs `alembic upgrade head` as a
+  CI/deploy job or an ECS one-off task / k8s Job (ADR-0008, 12-factor admin process), so N pods
+  never race to migrate. Convenience: `pnpm --filter @better-farm/core migrate` (needs
+  `DATABASE_URL`).
+- **Next:** `inbound/http.py` (+ pydantic schema aggregating shape errors) and `wire.py`;
   then the listeners on `account.created` (IdP + OpenFGA tuple + activation-email slice).
 
 ## Open points to resolve

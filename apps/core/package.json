@@ -8,6 +8,9 @@
     "dev": "PYTHONDONTWRITEBYTECODE=1 poetry run uvicorn core.main:app --reload --host 0.0.0.0 --port 8000",
     "start": "PYTHONDONTWRITEBYTECODE=1 poetry run uvicorn core.main:app --host 0.0.0.0 --port 8000",
     "lint": "PYTHONDONTWRITEBYTECODE=1 poetry run ruff check .",
-    "test": "PYTHONDONTWRITEBYTECODE=1 poetry run pytest"
+    "test": "PYTHONDONTWRITEBYTECODE=1 poetry run pytest -m 'not integration'",
+    "test:integration": "PYTHONDONTWRITEBYTECODE=1 TESTCONTAINERS_RYUK_DISABLED=true poetry run pytest -m integration",
+    "migrate": "poetry run alembic -c src/core/platform/database/postgres/alembic.ini upgrade head",
+    "migrate:revision": "poetry run alembic -c src/core/platform/database/postgres/alembic.ini revision --autogenerate -m"
   }
 }

@@ -1,1 +1,0 @@
-#  implementação real para consultas a banco de dados, chamadas web externas, cache
