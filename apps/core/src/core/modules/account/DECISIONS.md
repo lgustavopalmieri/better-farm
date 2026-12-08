@@ -88,9 +88,11 @@ src/core/
                                    #   distinct from the ports/base types below. Email is the one
                                    #   VO WITH behavior, because it becomes a service later (decided)
     event/         event.py        #   DomainEvent base: event_name (past-tense fact) + occurred_at
-    outbox/   outbox.py            #   EventOutbox port (transactional outbox, ADR-0005)
-    clock/    clock.py             #   Clock port (injectable time)
-    ids/      ids.py               #   IdGenerator port (injectable ids)
+    outbox/        outbox.py fake.py   #   EventOutbox port + InMemoryOutbox test double
+    clock/         clock.py  fake.py   #   Clock port + FixedClock test double
+    ids/           ids.py    fake.py   #   IdGenerator port + SequentialIdGenerator test double
+    unit_of_work/  unit_of_work.py     #   generic UnitOfWork[TContext] port (one transaction)
+    tests/         factories/ unit_of_work.py   #   data builders + generic FakeUnitOfWork; later: testcontainers
   modules/
     account/                       # Account aggregate (the tenant) + its features
       entity.py                    #   Account + AccountId + AccountStatus + name constants — DATA ONLY
@@ -102,7 +104,10 @@ src/core/
           rules.py                 #     use-case rules (founding role)
           create.py                #     register_account(): validate + build entities + event
           create_test.py
-        application/               #   usecase (orchestration) + its ports (repository/IdP/txn) — next
+        application/               #   usecase (orchestration) + its ports
+          interfaces.py            #     repositories + transactional unit-of-work ports
+          usecase.py               #     CreateAccountUsecase: build → persist + outbox, atomically
+          usecase_test.py
         inbound/  http.py          #   HTTP handler + schema (shape validation) + wire — next
         outbound/ repository.py    #   real adapters: DB, IdP, outbox, email — next
         wire.py                    #   dependency injection — next
@@ -122,6 +127,12 @@ Conventions:
 - **`core/shared/` holds everything reusable across modules**, with **one folder per
   concept** (so each can grow more files). Each `__init__.py` re-exports its public names, so
   consumers import `from core.shared.event import DomainEvent`.
+- **Test reuse, by scope.** A fake of a _shared port_ lives next to the port (`fake.py`:
+  `FixedClock`, `SequentialIdGenerator`, `InMemoryOutbox`) — no duplication across test files.
+  Generic test helpers and data builders live in `shared/tests/` (the generic `FakeUnitOfWork`,
+  `factories/` builders, and later `testcontainers/`). A _feature's_ repository contracts stay
+  feature-local and narrow (ISP: create needs only `add` + `email_exists`), so their fakes stay
+  with the feature's tests; only the generic UoW _shape_ is shared, the typed context is not.
 - **A domain event extends the shared `DomainEvent` base** (`event_name` past-tense fact +
   `occurred_at`) and adds its own flat fields; a feature's `events.py` has the concrete event
   and a `make_*` factory. The name is `account.created`.
@@ -142,11 +153,18 @@ Conventions:
 
 - **Done:** pure-data entities (`account`, `user`, `membership`, `role`); the shared `Email`
   value object; the full domain layer of `create` (types, rules, granular errors, flat event
-  - factory, `register_account`); co-located unit tests (9 passing).
-- **Next (application):** `application/usecase.py` + its ports (repository, IdP, transaction),
-  which check uniqueness, persist in one transaction, append the event to the outbox, and
-  compensate on failure. Then `inbound/http.py` (+ pydantic schema) and `outbound/` adapters,
-  then the activation slice and the shared email listener.
+  - factory, `register_account`); the **application layer** — `CreateAccountUsecase` + its
+    ports (repositories + a transactional unit of work) — which builds (domain), checks email
+    uniqueness, persists account+owner+membership, and appends `account.created` to the outbox,
+    all in one transaction. Co-located unit tests (12 passing).
+- **Decisions in the use case:** synchronous (FastAPI runs it via threadpool; async can be
+  adopted at the adapter boundary later); the unit of work is a **context manager** (commit on
+  clean exit, rollback on error); create-account is a **public bootstrap** (no authz check);
+  IdP provisioning and the OpenFGA owner tuple are **listener reactions** to `account.created`
+  (off the transaction, no dual-write).
+- **Next:** `outbound/` adapters (Postgres repositories + outbox + unit of work) on
+  Testcontainers; `inbound/http.py` (+ pydantic schema aggregating shape errors) and `wire.py`;
+  then the listeners on `account.created` (IdP + OpenFGA tuple + activation-email slice).
 
 ## Open points to resolve
 

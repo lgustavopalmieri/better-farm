@@ -1,5 +1,4 @@
 from datetime import UTC, datetime
-from uuid import UUID
 
 import pytest
 
@@ -15,42 +14,20 @@ from core.modules.account.features.create.domain.types import CreateAccountInput
 from core.modules.membership.entity import MembershipStatus
 from core.modules.role.entity import Role
 from core.modules.user.entity import UserStatus
+from core.shared.clock.fake import FixedClock
+from core.shared.ids.fake import SequentialIdGenerator
+from core.shared.tests.factories.account import create_account_input
 from core.shared.value_objects.email import InvalidEmailError
 
 FIXED_NOW = datetime(2026, 1, 1, 12, 0, tzinfo=UTC)
 
 
-class FakeClock:
-    def __init__(self, moment: datetime) -> None:
-        self._moment = moment
-
-    def now(self) -> datetime:
-        return self._moment
-
-
-class FakeIdGenerator:
-    def __init__(self) -> None:
-        self._counter = 0
-
-    def generate(self) -> UUID:
-        self._counter += 1
-        return UUID(int=self._counter)
-
-
-def _valid_input() -> CreateAccountInput:
-    return CreateAccountInput(
-        account_name="Sitio Boa Vista",
-        owner_email="  Maria@Farm.com ",
-        owner_name="Maria",
-    )
-
-
 def _register(data: CreateAccountInput):
-    return register_account(data, id_generator=FakeIdGenerator(), clock=FakeClock(FIXED_NOW))
+    return register_account(data, id_generator=SequentialIdGenerator(), clock=FixedClock(FIXED_NOW))
 
 
 def test_register_account_builds_account_owner_and_membership():
-    registration = _register(_valid_input())
+    registration = _register(create_account_input(owner_email="  Maria@Farm.com "))
 
     assert registration.account.status is AccountStatus.ACTIVE
     assert registration.account.name == "Sitio Boa Vista"
@@ -66,7 +43,7 @@ def test_register_account_builds_account_owner_and_membership():
 
 
 def test_register_account_emits_account_created_event():
-    registration = _register(_valid_input())
+    registration = _register(create_account_input())
 
     assert len(registration.events) == 1
     event = registration.events[0]
@@ -80,19 +57,19 @@ def test_register_account_emits_account_created_event():
 
 def test_register_account_requires_account_name():
     with pytest.raises(AccountNameRequiredError):
-        _register(CreateAccountInput(account_name="  ", owner_email="a@b.com", owner_name="Ana"))
+        _register(create_account_input(account_name="  "))
 
 
 def test_register_account_requires_owner_name():
     with pytest.raises(OwnerNameRequiredError):
-        _register(CreateAccountInput(account_name="Farm", owner_email="a@b.com", owner_name=""))
+        _register(create_account_input(owner_name=""))
 
 
 def test_register_account_requires_owner_email():
     with pytest.raises(OwnerEmailRequiredError):
-        _register(CreateAccountInput(account_name="Farm", owner_email="  ", owner_name="Ana"))
+        _register(create_account_input(owner_email="  "))
 
 
 def test_register_account_rejects_malformed_owner_email():
     with pytest.raises(InvalidEmailError):
-        _register(CreateAccountInput(account_name="Farm", owner_email="nope", owner_name="Ana"))
+        _register(create_account_input(owner_email="nope"))
