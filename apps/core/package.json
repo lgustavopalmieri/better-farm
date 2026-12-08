@@ -10,6 +10,7 @@
     "lint": "PYTHONDONTWRITEBYTECODE=1 poetry run ruff check .",
     "test": "PYTHONDONTWRITEBYTECODE=1 poetry run pytest -m 'not integration'",
     "test:integration": "PYTHONDONTWRITEBYTECODE=1 TESTCONTAINERS_RYUK_DISABLED=true poetry run pytest -m integration",
+    "worker": "PYTHONDONTWRITEBYTECODE=1 poetry run python -m core.platform.events.worker",
     "migrate": "poetry run alembic -c src/core/platform/database/postgres/alembic.ini upgrade head",
     "migrate:revision": "poetry run alembic -c src/core/platform/database/postgres/alembic.ini revision --autogenerate -m"
   }

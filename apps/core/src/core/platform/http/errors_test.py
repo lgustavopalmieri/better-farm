@@ -5,14 +5,14 @@ from sqlalchemy import create_engine
 from core.platform.http.app import create_app
 
 
-def _boom_module(app: FastAPI) -> None:
+def _boom_routes(app: FastAPI) -> None:
     @app.get("/boom")
     def boom() -> None:
         raise RuntimeError("kaboom")
 
 
 def _app() -> FastAPI:
-    return create_app(create_engine("sqlite://"), modules=[_boom_module])
+    return create_app(create_engine("sqlite://"), routers=[_boom_routes])
 
 
 def test_unexpected_lower_level_error_is_enveloped_as_500():

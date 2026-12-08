@@ -4,15 +4,15 @@ import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import Engine, func, select
 
-from core.modules.account import http as account_http
 from core.platform.database.postgres.tables import accounts, memberships, outbox, users
 from core.platform.http.app import create_app
+from core.platform.http.routes import account as account_routes
 
 pytestmark = pytest.mark.integration
 
 
 def _client(engine: Engine) -> TestClient:
-    return TestClient(create_app(engine, modules=[account_http.register]))
+    return TestClient(create_app(engine, routers=[account_routes.register]))
 
 
 def _count(engine: Engine, table: object) -> int:

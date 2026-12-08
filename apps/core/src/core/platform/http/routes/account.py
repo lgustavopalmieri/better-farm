@@ -1,4 +1,8 @@
-"""HTTP registration for the account module: mounts the routers of each of its features."""
+"""Route registration for the account module: mounts its features' routers.
+
+Lives in platform (the composition layer) and imports the feature's router; the feature
+owns the actual path operations (``inbound/http/routes.py``).
+"""
 
 from __future__ import annotations
 

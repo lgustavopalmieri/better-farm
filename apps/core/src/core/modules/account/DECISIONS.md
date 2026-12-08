@@ -87,7 +87,8 @@ src/core/
     value_objects/ email/          #   domain value objects (Email, ...). A VO is domain data,
                                    #   distinct from the ports/base types below. Email is the one
                                    #   VO WITH behavior, because it becomes a service later (decided)
-    event/         event.py        #   DomainEvent base: event_name (past-tense fact) + occurred_at
+    event/         event.py handler.py   #   DomainEvent base (produce) + EventRecord/EventHandler (consume)
+    notifications/ email.py fake.py   #   EmailSender port + InMemoryEmailSender test double
     outbox/        outbox.py fake.py   #   EventOutbox port + InMemoryOutbox test double
     clock/         clock.py  fake.py   #   Clock port + FixedClock test double
     ids/           ids.py    fake.py   #   IdGenerator port + SequentialIdGenerator test double
@@ -115,19 +116,33 @@ src/core/
           response_mapper.py       #     success() + map_error() (domain/outbound -> status + envelope)
           wire.py                  #     Depends: builds the use case from app.state.engine
           routes_integration_test.py   #   @pytest.mark.integration (TestClient + Postgres)
+        inbound/events/            #   event-inbound adapter (listeners)
+          account_created_listener.py (+ _test)  #   reacts to account.created -> EmailSender
+          wire.py                  #     builds the listener (dev: logging email adapter)
+          account_created_delivery_integration_test.py  #   end-to-end via the module wiring
         outbound/postgres/         #   SQLAlchemy adapters (data-mapper: rows <-> entities)
           repositories.py          #     Account/User/Membership repositories
           outbox.py                #     writes the event row in the same transaction
           unit_of_work.py          #     wraps engine.begin(); exposes repos + outbox
           unit_of_work_integration_test.py   #   @pytest.mark.integration (Testcontainers)
-    account/http.py                #   the account module registers its features' routers
     user/        { entity.py }     #   User + UserId + UserStatus + IdpSubject + name constant
     membership/  { entity.py }     #   Membership + MembershipId + MembershipStatus
     role/        { entity.py }     #   Role
-  platform/http/                   # the HTTP server
-    app.py                         #   create_app(engine, modules): state.engine + register each module
-    health.py                      #   GET /health
+  platform/http/                   # the HTTP server (generic) + its composition
+    app.py                         #   create_app(engine, routers): state.engine + error handlers + routers
+    errors.py                      #   app-wide error handlers (422 / HTTP / 500) -> envelope
+    routes/                        #   route registration PER MODULE + the aggregator (composition)
+      health.py  account.py        #     each imports its feature router(s) and mounts them
+      __init__.py                  #     ALL = (health.register, account.register) — the module list
+  platform/events/                 # event delivery + its composition
+    dispatcher.py (+ _test)        #   InProcessEventDispatcher (event name -> handlers)
+    outbox_relay.py                #   OutboxRelay.run_once/run_forever + create_relay
+    outbox_relay_integration_test.py   #   relay mechanics: dispatch+publish, failure stays pending
+    handlers.py                    #   registers every module's listeners (the aggregator)
+    worker.py                      #   relay worker process (python -m core.platform.events.worker)
+  platform/notifications/          #   EmailSender adapters (dev: logging; SMTP later)
   platform/config.py               # DATABASE_URL (12-factor)
+  main.py                          # HTTP ASGI entrypoint (core.main:app), at the package root
   platform/database/postgres/      # the DB is platform; Postgres is explicit here
     metadata.py                    #   the single shared MetaData + schema names + naming convention
     tables/                        #   table definitions by context (not one-per-module)
@@ -233,11 +248,34 @@ Conventions:
   cases are enveloped by app-wide handlers in `platform/http/errors.py`: request-shape
   validation -> 422 (aggregated field messages), framework `HTTPException` -> its status,
   anything unexpected -> 500 (logged). (`/health` stays a plain liveness payload.)
-- **Route registration convention:** `app → modules → features`. `create_app` takes a list of
-  module registrars; each module includes its features' `APIRouter`s. Adding a feature = add
-  its router to the module's `register`; adding a module = pass its `register` in `main.py`.
-- **Next:** the listeners on `account.created` (provision the IdP credential + write the
-  OpenFGA owner tuple + the activation-email slice), and the outbox relay that publishes events.
+- **Composition lives in platform; modules stay pure.** The registration glue is **not** in the
+  module folder — it is the composition layer in `platform`. Route registrars per module live in
+  `platform/http/routes/<module>.py` (each imports the feature's `APIRouter`); the aggregator
+  `platform/http/routes/__init__.py` (`ALL`) is the explicit module list; `create_app` is generic
+  and just mounts the registrars it is given. Event listeners are registered the same way in
+  `platform/events/handlers.py`. Entrypoints: `main.py` (HTTP, `core.main:app`) and
+  `platform/events/worker.py` (the relay process) — both composition roots that wire modules to
+  platform. A module folder (e.g. `modules/account/`) therefore holds only domain + feature
+  slices, no framework wiring. Adding a feature = add its router/listener in the module's
+  platform registrar; adding a module = add it to the aggregator.
+- **Done (outbox delivery) — the pattern is closed end-to-end.** The write side (usecase
+  appends the event in the transaction) now has its read side: an **outbox relay**
+  (`platform/events/outbox_relay.py`) polls `WHERE published_at IS NULL`, dispatches each event
+  through an **in-process dispatcher** (`platform/events/dispatcher.py`, event name -> handlers),
+  and marks `published_at` on success; on handler failure the row stays pending (retried →
+  at-least-once, so handlers are idempotent). The relay runs as a **separate worker**
+  (`core.worker`, `pnpm --filter @better-farm/core worker`), never in the HTTP server. The
+  first listener (`AccountCreatedListener`) reacts to `account.created` by emailing the owner
+  through a shared **`EmailSender`** port (`shared/notifications/`, dev adapter logs; SMTP
+  later) — the reusable notification seam. Events are registered by module, mirroring HTTP:
+  `modules/account/events.py` `register(dispatcher)`. Verified by unit tests, an integration
+  test (usecase writes -> `relay.run_once()` -> email sent + row published), and a live smoke
+  (HTTP + worker). Full suite: **27 passing**.
+- **Next (activation slice):** issue a single-use, hashed, expiring **set-password token** in
+  the listener, store it, and email the branded link; **provision the owner's IdP (Cognito)
+  credential**; and write the **OpenFGA owner tuple**. Then `POST /accounts/activate`
+  (set password in the IdP, mark user active). Also: a broker adapter behind the dispatcher
+  port (SNS/SQS) when cross-service delivery is needed, and SMTP for the `EmailSender`.
 
 ## Open points to resolve
 

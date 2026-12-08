@@ -1,8 +1,9 @@
 """The HTTP server (FastAPI).
 
-``create_app`` is the composition root: it holds the engine on ``app.state`` (features read
-it when wiring their use cases) and registers each module, which in turn mounts its features'
-routers. Taking ``engine`` and ``modules`` as arguments keeps it testable.
+``create_app`` is generic: it holds the engine on ``app.state`` (features read it when wiring
+their use cases), registers the app-wide error handlers, and mounts the route registrars it is
+given. The registrars live in ``platform/http/routes`` (the composition layer); the entrypoint
+passes them in.
 """
 
 from __future__ import annotations
@@ -14,12 +15,11 @@ from sqlalchemy import Engine
 
 from core import __version__
 from core.platform.http.errors import register_error_handlers
-from core.platform.http.health import router as health_router
 
-ModuleRegistrar = Callable[[FastAPI], None]
+RouteRegistrar = Callable[[FastAPI], None]
 
 
-def create_app(engine: Engine, *, modules: Iterable[ModuleRegistrar] = ()) -> FastAPI:
+def create_app(engine: Engine, *, routers: Iterable[RouteRegistrar] = ()) -> FastAPI:
     app = FastAPI(
         title="better-farm core",
         version=__version__,
@@ -27,7 +27,6 @@ def create_app(engine: Engine, *, modules: Iterable[ModuleRegistrar] = ()) -> Fa
     )
     app.state.engine = engine
     register_error_handlers(app)
-    app.include_router(health_router)
-    for register in modules:
+    for register in routers:
         register(app)
     return app
