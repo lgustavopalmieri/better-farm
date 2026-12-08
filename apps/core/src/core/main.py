@@ -1,19 +1,13 @@
-"""Application entry point: builds the FastAPI app and wires in the routers."""
+"""ASGI entry point (``core.main:app``). Composition root: build the engine and register
+the modules. The engine is created lazily — no DB connection is opened until a request
+needs it — so the app imports fine without a database running.
+"""
 
-from fastapi import FastAPI
+from __future__ import annotations
 
-from core import __version__
-from core.api.health import router as health_router
+from core.modules.account import http as account_http
+from core.platform.config import database_url
+from core.platform.database.postgres.engine import create_db_engine
+from core.platform.http.app import create_app
 
-
-def create_app() -> FastAPI:
-    app = FastAPI(
-        title="better-farm core",
-        version=__version__,
-        description="Python FastAPI modular monolith for the AI-heavy bounded contexts.",
-    )
-    app.include_router(health_router)
-    return app
-
-
-app = create_app()
+app = create_app(create_db_engine(database_url()), modules=[account_http.register])

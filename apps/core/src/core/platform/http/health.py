@@ -1,4 +1,6 @@
-"""Liveness endpoint — a minimal check that the server is up and responding."""
+"""Liveness endpoint."""
+
+from __future__ import annotations
 
 from fastapi import APIRouter
 from pydantic import BaseModel
