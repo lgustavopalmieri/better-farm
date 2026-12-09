@@ -10,18 +10,22 @@ from core.platform.database.postgres.metadata import (
     metadata,
 )
 from core.platform.database.postgres.tables.identity import (
+    ACTIVATION_TOKEN_HASH_UNIQUE,
     USERS_EMAIL_UNIQUE,
     accounts,
+    activation_tokens,
     memberships,
     users,
 )
 from core.platform.database.postgres.tables.outbox import outbox
 
 __all__ = [
+    "ACTIVATION_TOKEN_HASH_UNIQUE",
     "IDENTITY_SCHEMA",
     "PLATFORM_SCHEMA",
     "USERS_EMAIL_UNIQUE",
     "accounts",
+    "activation_tokens",
     "memberships",
     "metadata",
     "outbox",

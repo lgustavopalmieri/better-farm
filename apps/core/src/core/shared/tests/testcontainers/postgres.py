@@ -37,8 +37,9 @@ def db(postgres_engine: Engine) -> Engine:
     with postgres_engine.begin() as connection:
         connection.execute(
             text(
-                f"TRUNCATE {PLATFORM_SCHEMA}.outbox, {IDENTITY_SCHEMA}.memberships, "
-                f"{IDENTITY_SCHEMA}.users, {IDENTITY_SCHEMA}.accounts RESTART IDENTITY CASCADE"
+                f"TRUNCATE {PLATFORM_SCHEMA}.outbox, {IDENTITY_SCHEMA}.activation_tokens, "
+                f"{IDENTITY_SCHEMA}.memberships, {IDENTITY_SCHEMA}.users, "
+                f"{IDENTITY_SCHEMA}.accounts RESTART IDENTITY CASCADE"
             )
         )
     return postgres_engine

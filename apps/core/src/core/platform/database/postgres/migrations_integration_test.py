@@ -24,6 +24,7 @@ def test_migrations_apply_match_the_metadata_and_reverse_cleanly():
             "accounts",
             "users",
             "memberships",
+            "activation_tokens",
         }
         assert inspector.get_table_names(schema="platform") == ["outbox"]
 

@@ -17,6 +17,7 @@ from core.platform.database.postgres.metadata import IDENTITY_SCHEMA, metadata
 
 # Named so the repository can translate a violation into a clean domain error.
 USERS_EMAIL_UNIQUE = "uq_users_email"
+ACTIVATION_TOKEN_HASH_UNIQUE = "uq_activation_tokens_token_hash"
 
 accounts = Table(
     "accounts",
@@ -65,5 +66,28 @@ memberships = Table(
     UniqueConstraint("account_id", "user_id", name="uq_memberships_account_user"),
     # Performance: reverse lookup "which accounts does this user belong to".
     Index("ix_memberships_user_id", "user_id"),
+    schema=IDENTITY_SCHEMA,
+)
+
+# Single-use activation secrets. Only the hash is stored; the raw token is emailed once and
+# authorizes the set-password step. ``consumed_at`` makes a token single-use.
+activation_tokens = Table(
+    "activation_tokens",
+    metadata,
+    Column("id", UUID(as_uuid=True), primary_key=True),
+    Column(
+        "user_id",
+        UUID(as_uuid=True),
+        ForeignKey(f"{IDENTITY_SCHEMA}.users.id"),
+        nullable=False,
+    ),
+    Column("token_hash", String(64), nullable=False),
+    Column("expires_at", DateTime(timezone=True), nullable=False),
+    Column("consumed_at", DateTime(timezone=True)),
+    Column("created_at", DateTime(timezone=True), nullable=False),
+    # Safety: a presented token maps to at most one record; lookup is by this hash.
+    UniqueConstraint("token_hash", name=ACTIVATION_TOKEN_HASH_UNIQUE),
+    # Performance: find a user's outstanding token when (re)issuing on account.created.
+    Index("ix_activation_tokens_user_id", "user_id"),
     schema=IDENTITY_SCHEMA,
 )

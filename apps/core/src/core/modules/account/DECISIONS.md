@@ -39,10 +39,14 @@ POST /accounts {account_name, owner_email, owner_name}          # public bootstr
   └─ one transaction: Account + User(pending_activation) + Membership(owner) + outbox(account.created)
   └─ 201 immediately
 [listener on account.created] (idempotent, NFR-6):
-  └─ provisions the owner's IdP (Cognito) credential via the OIDC port
-  └─ issues an activation token (hashed at rest, short TTL) and asks the shared email service to send it
-POST /accounts/activate {token, password}                        # sets the password IN the IdP
-  └─ validate token → IdP.set_password + confirm → User=active, Membership stays active
+  └─ issues a single-use, high-entropy activation token; stores ONLY its SHA-256 hash (short TTL)
+  └─ emails a welcome message with a button → {web}/activate?token=<raw>  (raw token only in the email)
+POST /activate {token, email, password, password_confirmation}  # the set-password step
+  └─ the TOKEN authorizes (selects the user via hash(token)); the email is a confirmation that
+     must match the token's user — the form email NEVER selects the account (no takeover)
+  └─ saga with compensation: provision Cognito credential (→ subject) · write OpenFGA owner tuple
+     · DB tx last (consume token + User=active + bind idp_subject). A later failure rolls back the
+     earlier external writes.
 ```
 
 ### Events and the outbox (the relationship, made explicit)
@@ -71,6 +75,46 @@ Decisions baked in:
    tenant/subject yet — protected by edge rate limiting + email verification). Only the
    later "invite another member into an existing account" is OpenFGA-gated (owner only).
 
+## Activation slice (decided & built)
+
+The secure set-password flow. Decisions, each resolving a real choice:
+
+- **The emailed secret authorizes, not the form.** We email a single-use, high-entropy
+  token (`secrets.token_urlsafe(32)`) and store **only its SHA-256 hash** — a DB leak yields
+  no usable token. `/activate` finds the user by `hash(token)`; the typed email is a
+  **confirmation that must match** the token's user, never the selector (rejected the earlier
+  "email + hash-of-email" shape — it allowed account takeover). SHA-256 (not bcrypt) is right
+  because the token is already 256 bits of entropy; bcrypt guards low-entropy passwords, which
+  are the IdP's job, never ours.
+- **Issue on the event, set on the request.** The `account.created` listener (in the relay
+  worker) issues + stores the token and emails the link. The user sets the password at
+  `POST /activate`. The listener **replaces** any outstanding unused token on redelivery, so
+  at-least-once converges on one valid token (the latest emailed link) while only the hash is
+  ever stored. (The listener moved from the `create` feature to the new `activate` feature —
+  issuing the token is the activation capability's own concern.)
+- **Three systems, one saga with compensation.** `/activate` writes to Cognito (credential),
+  OpenFGA (owner tuple), and Postgres (user active + token consumed). Order: provision identity
+  → grant ownership → **DB commit last** (the most reliable, atomic step). A later failure
+  compensates the earlier external writes (delete the credential / the tuple). The DB `consume`
+  is conditional (`WHERE consumed_at IS NULL`, row-count guarded) and Cognito's email-uniqueness
+  naturally blocks a double activation. Granular errors: invalid (400) · expired (410) · already
+  used / already active (409) · email mismatch (400); provider faults → 502.
+- **Cognito is an in-memory stand-in for now (no SDK).** Behind the `IdentityProvisioner` port
+  in `shared/identity`, the adapter in `platform/identity` keeps credentials in a **process-level
+  store** — the account lives while the HTTP process is up and is gone on restart (acceptable:
+  there is no login yet). Activation, and soon login + refresh, all run in the HTTP process and
+  share this store; the relay worker never touches it. Swapping in real Cognito replaces the
+  adapter only. (Login + refresh — the reference's `token-exchange` + `session-auth` ports — are
+  the next slice.)
+- **OpenFGA is real now (ADR-0004).** Behind the `AuthorizationProvider` port in
+  `shared/authorization` (write/delete/check/batch-check tuples), the `platform/authorization`
+  adapter uses the **synchronous** `openfga-sdk`, resolves/creates the store, and publishes the
+  model on startup (app lifespan — bootstrap, like migrations, kept off the data-plane port).
+  MVP model: `type user`, `type account` with `owner` and the `can_*` account permissions it
+  implies (farm-resource hierarchy arrives with those features). An **in-memory fake PDP**
+  (`shared/authorization/fake.py`) backs the fast unit tests; the real adapter has its own
+  Testcontainers integration tests (`openfga/openfga`), mirroring the reference.
+
 ## Layer layout convention (for the whole service)
 
 One aggregate per module; the Identity & Access context is split across sibling modules
@@ -94,7 +138,10 @@ src/core/
     ids/           ids.py    fake.py   #   IdGenerator port + SequentialIdGenerator test double
     http/          response.py         #   ApiResponse envelope + ok()/fail() builders
     unit_of_work/  unit_of_work.py     #   generic UnitOfWork[TContext] port (one transaction)
-    tests/         factories/ unit_of_work.py testcontainers/   #   builders + generic FakeUnitOfWork + Postgres container
+    tokens/        tokens.py hashing.py fake.py secrets_generator.py   #   secret-token gen port + SHA-256 hash
+    identity/      provisioning.py errors.py fake.py   #   IdentityProvisioner port (+ IdentityError) + fake
+    authorization/ authorization.py types.py relations.py errors.py fake.py   #   PDP port + tuples + in-memory fake
+    tests/         factories/ unit_of_work.py testcontainers/   #   builders + generic FakeUnitOfWork + Postgres/OpenFGA containers
   modules/
     account/                       # Account aggregate (the tenant) + its features
       entity.py                    #   Account + AccountId + AccountStatus + name constants — DATA ONLY
@@ -116,15 +163,24 @@ src/core/
           response_mapper.py       #     success() + map_error() (domain/outbound -> status + envelope)
           wire.py                  #     Depends: builds the use case from app.state.engine
           routes_integration_test.py   #   @pytest.mark.integration (TestClient + Postgres)
-        inbound/events/            #   event-inbound adapter (listeners)
-          account_created_listener.py (+ _test)  #   reacts to account.created -> EmailSender
-          wire.py                  #     builds the listener (dev: logging email adapter)
-          account_created_delivery_integration_test.py  #   end-to-end via the module wiring
         outbound/postgres/         #   SQLAlchemy adapters (data-mapper: rows <-> entities)
           repositories.py          #     Account/User/Membership repositories
           outbox.py                #     writes the event row in the same transaction
           unit_of_work.py          #     wraps engine.begin(); exposes repos + outbox
           unit_of_work_integration_test.py   #   @pytest.mark.integration (Testcontainers)
+      features/activate/           # the secure set-password slice (mirrors create's layering)
+        domain/                    #   types (ActivationRequest/Result, IssuedActivationToken),
+                                   #   rules (TTL, password length), granular errors, tokens.py
+                                   #   (issue_activation_token: raw + SHA-256 hash + expiry)
+        application/               #   interfaces (token/owner repos + UoW; shared identity/authz
+                                   #   ports) + ActivateOwnerUsecase (the provision→authorize→commit saga)
+        inbound/http/              #   POST /activate: schema (422, password match), routes,
+                                   #   response_mapper (granular 400/409/410 + 502), wire
+        inbound/events/            #   account_created_listener.py — issues + hashes + stores the
+                                   #   token and emails the link (the activation capability's own
+                                   #   reaction; moved here from create) + wire + delivery test
+        outbound/postgres/         #   token repo (find_by_hash/consume), owner repo
+                                   #   (find_for_activation/activate), token_issuer (replace+insert), UoW
     user/        { entity.py }     #   User + UserId + UserStatus + IdpSubject + name constant
     membership/  { entity.py }     #   Membership + MembershipId + MembershipStatus
     role/        { entity.py }     #   Role
@@ -141,7 +197,9 @@ src/core/
     handlers.py                    #   registers every module's listeners (the aggregator)
     worker.py                      #   relay worker process (python -m core.platform.events.worker)
   platform/notifications/          #   EmailSender adapters (dev: logging; SMTP later)
-  platform/config.py               # DATABASE_URL (12-factor)
+  platform/identity/               #   IdentityProvisioner adapter: in-memory Cognito stand-in (process store) + wire
+  platform/authorization/          #   AuthorizationProvider adapter: OpenFGA (sync SDK) + model + wire
+  platform/config.py               # DATABASE_URL, OPENFGA_API_URL/STORE_NAME, ACTIVATION_BASE_URL (12-factor)
   main.py                          # HTTP ASGI entrypoint (core.main:app), at the package root
   platform/database/postgres/      # the DB is platform; Postgres is explicit here
     metadata.py                    #   the single shared MetaData + schema names + naming convention
@@ -271,11 +329,24 @@ Conventions:
   `modules/account/events.py` `register(dispatcher)`. Verified by unit tests, an integration
   test (usecase writes -> `relay.run_once()` -> email sent + row published), and a live smoke
   (HTTP + worker). Full suite: **27 passing**.
-- **Next (activation slice):** issue a single-use, hashed, expiring **set-password token** in
-  the listener, store it, and email the branded link; **provision the owner's IdP (Cognito)
-  credential**; and write the **OpenFGA owner tuple**. Then `POST /accounts/activate`
-  (set password in the IdP, mark user active). Also: a broker adapter behind the dispatcher
-  port (SNS/SQS) when cross-service delivery is needed, and SMTP for the `EmailSender`.
+- **Done (activation slice) — set-password is complete end-to-end.** New shared capabilities:
+  `shared/tokens` (secret-token port + SHA-256 hashing), `shared/identity` (`IdentityProvisioner`
+  port + `IdentityError` + fake), `shared/authorization` (`AuthorizationProvider` PDP port +
+  tuples + relations + in-memory fake). New adapters: `platform/identity` (in-memory Cognito
+  stand-in, process-level store) and `platform/authorization` (**real OpenFGA**, sync SDK,
+  store/model published on startup). New table `identity.activation_tokens` (hash unique, TTL,
+  `consumed_at`) + Alembic revision `a1f4c9d2e7b8` (migration drift-checked). New feature
+  `modules/account/features/activate/`: the `account.created` listener now issues + hashes +
+  stores the token and emails the link (replacing the welcome-only listener, moved out of
+  `create`); `POST /activate` runs the provision → authorize → DB-commit saga with compensation.
+  Verified by unit tests (token issue, listener, usecase happy-path + each granular error +
+  saga rollback, authz fake, identity adapter) and integration tests (OpenFGA adapter against a
+  real server; `/activate` end-to-end against Postgres with the fake PDP + isolated identity;
+  activation-token delivery through the real relay wiring). Full suite: **59 passing**, lint clean.
+- **Next (login slice):** login + refresh **in-memory** (the reference's `token-exchange` +
+  `session-auth` ports) so the app is usable after activation — same process store as the
+  in-memory Cognito. Later: real Cognito + OpenFGA pins via env; a broker adapter behind the
+  dispatcher port (SNS/SQS) for cross-service delivery; SMTP for the `EmailSender`.
 
 ## Open points to resolve
 
@@ -283,9 +354,10 @@ Conventions:
   modules (`account`/`user`/`membership`/`role`) under `modules/`, rather than one
   `modules/identity/` folder as the overview §5 sketches. Decide whether to keep the flat
   per-entity layout or group them under an `identity/` context folder later.
-- **Local IdP testing**: Cognito is LocalStack **Pro-only** (ADR-0011). We will use Cognito;
-  the local-test approach (LocalStack Pro, an OIDC mock/Keycloak container, or a fake IdP
-  adapter) is still to be decided.
+- **Local IdP testing**: resolved for now — an **in-memory Cognito stand-in** behind the
+  `IdentityProvisioner` port (`platform/identity`, process-level store, no SDK). It also carries
+  the upcoming login/refresh in-memory. The real Cognito adapter (SDK, or LocalStack Pro /
+  Keycloak for local tests) replaces this adapter when we wire real authentication.
 - Whether to introduce a `shared` `Result` type instead of raising domain exceptions.
 - Whether to exclude `*_test.py` from the built artifact (irrelevant while we deploy from
   source, not a published wheel).

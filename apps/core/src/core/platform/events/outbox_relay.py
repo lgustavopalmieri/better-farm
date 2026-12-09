@@ -19,7 +19,7 @@ from core.shared.event.handler import EventDispatcher, EventRecord
 
 _logger = logging.getLogger("core.events")
 
-HandlerRegistrar = Callable[[InProcessEventDispatcher], None]
+HandlerRegistrar = Callable[[InProcessEventDispatcher, Engine], None]
 
 
 class OutboxRelay:
@@ -64,5 +64,5 @@ class OutboxRelay:
 def create_relay(engine: Engine, *, handlers: Iterable[HandlerRegistrar] = ()) -> OutboxRelay:
     dispatcher = InProcessEventDispatcher()
     for register in handlers:
-        register(dispatcher)
+        register(dispatcher, engine)
     return OutboxRelay(engine, dispatcher)
