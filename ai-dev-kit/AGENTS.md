@@ -1,6 +1,8 @@
-# harness-engineering — the agent harness for better-farm
+# ai-dev-kit — the AI-assisted development kit for better-farm
 
-This folder is the home of **harness engineering** for this project: the **tool-agnostic source of truth** for every artifact that drives the AI tools which build **better-farm** — the **agents**, and (soon) the **skills** and **hooks**. If `apps/`, `architecture/`, and `product/` are the product, this folder is the **harness that builds the product**.
+This folder is the project's **AI-assisted development kit**: the **tool-agnostic source of truth** for every artifact that drives the AI tools which _build_ **better-farm** — the **agents**, and (soon) the **skills** and **hooks**. If `apps/`, `architecture/`, and `product/` are the product, this folder is the harness that **builds** it.
+
+**Keep one distinction sharp:** this kit is about the **AI that helps develop the application**, not the AI inside the product. better-farm's core business is AI/LLM-driven, but _that_ lives in `apps/` behind the product's own ports. Nothing here ships to users; it only configures the assistants that write, review, and automate the codebase.
 
 The artifact you edit lives here; the **tool-specific files are generated** from it (e.g. a Kiro agent under `.kiro/agents/`), never hand-written. Edit the spec here, then regenerate.
 
@@ -12,7 +14,7 @@ Each capability of the harness is its own **area** (a subfolder), and each area 
 - **`skills/`** — _(coming)_ tool-agnostic skill specifications (reusable procedures an agent can load on demand).
 - **`hooks/`** — _(coming)_ tool-agnostic hook specifications (automations bound to events such as a saved file or a sent message).
 
-Add a new area as a sibling subfolder with its own `AGENTS.md`; do not scatter harness artifacts outside `harness-engineering/`.
+Add a new area as a sibling subfolder with its own `AGENTS.md`; do not scatter kit artifacts outside `ai-dev-kit/`.
 
 ## 2. The one property: tool-agnostic, not project-agnostic
 

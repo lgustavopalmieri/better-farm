@@ -2,7 +2,7 @@
 
 This folder holds **canonical, tool-agnostic agent specifications** — the source of truth for the AI agents that build **this** software (better-farm). This `AGENTS.md` is the guide any contributor (human or AI) follows to **(a)** extract a spec into a specific tool's native format and **(b)** author a new agent here. It is intentionally **agent-agnostic**: it describes the pattern, not any single agent.
 
-> **Location.** This is the **agents** area of the `harness-engineering/` folder (the project's agent harness). The folder-wide rules — the tool-agnostic-not-project-agnostic property and the extraction workflow — live in `../AGENTS.md`; this guide covers the specifics for agents. Tool-agnostic **skills** and **hooks** will live in sibling areas (`../skills/`, `../hooks/`), each with its own guide.
+> **Location.** This is the **agents** area of the `ai-dev-kit/` folder (the project's AI-assisted development kit). The folder-wide rules — the tool-agnostic-not-project-agnostic property and the extraction workflow — live in `../AGENTS.md`; this guide covers the specifics for agents. Tool-agnostic **skills** and **hooks** will live in sibling areas (`../skills/`, `../hooks/`), each with its own guide.
 
 ## 1. What lives here
 
