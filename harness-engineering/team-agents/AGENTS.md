@@ -2,6 +2,8 @@
 
 This folder holds **canonical, tool-agnostic agent specifications** — the source of truth for the AI agents that build **this** software (better-farm). This `AGENTS.md` is the guide any contributor (human or AI) follows to **(a)** extract a spec into a specific tool's native format and **(b)** author a new agent here. It is intentionally **agent-agnostic**: it describes the pattern, not any single agent.
 
+> **Location.** This is the **agents** area of the `harness-engineering/` folder (the project's agent harness). The folder-wide rules — the tool-agnostic-not-project-agnostic property and the extraction workflow — live in `../AGENTS.md`; this guide covers the specifics for agents. Tool-agnostic **skills** and **hooks** will live in sibling areas (`../skills/`, `../hooks/`), each with its own guide.
+
 ## 1. What lives here
 
 - **One file per agent**, each a self-contained spec.
@@ -82,5 +84,6 @@ Not every section applies to every agent (e.g., reference products may not fit a
 
 - `ai-product-manager.md` — Technical AI Product Manager, specialized in better-farm.
 - `software-solutions-architect.md` — Software & Solutions Architect (DDD + agentic AI), specialized in better-farm; owns the architecture decisions and writes them into `architecture/`.
+- `backend-engineer.md` — Backend Engineer for the Python/FastAPI deterministic core (`apps/core`); owns the "how" and the code, with the explicit per-layer code canon (pure domain, UoW, outbox, events, ports & adapters, saga, migrations, Testcontainers tests). Implements the Architect's designs.
 
 _(Add new agents here.)_
