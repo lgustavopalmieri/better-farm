@@ -1,8 +1,8 @@
 import { createRouter } from '@tanstack/react-router';
-import { indexRoute } from '@/routes/index.route';
-import { rootRoute } from '@/routes/root.route';
+import { landingRoute } from '@/modules/public/landing/landing.route';
+import { rootRoute } from '@/router/routes/root.route';
 
-const routeTree = rootRoute.addChildren([indexRoute]);
+const routeTree = rootRoute.addChildren([landingRoute]);
 
 export const router = createRouter({
   routeTree,

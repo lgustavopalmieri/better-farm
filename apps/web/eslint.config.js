@@ -24,16 +24,13 @@ export default tseslint.config(
     },
   },
   {
-    // Test files and the vitest setup use test-runner globals.
     files: ['**/*.{test,spec}.{ts,tsx}', 'test/**/*.{ts,tsx}'],
     languageOptions: {
       globals: { ...globals.node },
     },
   },
   {
-    // Route modules intentionally export TanStack Router route objects, not
-    // React components, so the fast-refresh "components only" rule is moot here.
-    files: ['src/routes/**/*.{ts,tsx}'],
+    files: ['src/router/routes/**/*.{ts,tsx}', 'src/modules/**/*.route.{ts,tsx}'],
     rules: {
       'react-refresh/only-export-components': 'off',
     },

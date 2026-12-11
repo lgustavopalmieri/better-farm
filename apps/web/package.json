@@ -21,8 +21,12 @@
     "@ant-design/icons": "^6.3.4",
     "@tanstack/react-router": "^1.171.0",
     "antd": "^6.7.3",
+    "i18next": "25.3.2",
+    "i18next-browser-languagedetector": "8.0.5",
     "react": "^19.3.1",
-    "react-dom": "^19.3.1"
+    "react-dom": "^19.3.1",
+    "react-i18next": "15.5.1",
+    "zustand": "5.0.15"
   },
   "devDependencies": {
     "@ant-design/cli": "^6.7.3",

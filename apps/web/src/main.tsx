@@ -1,10 +1,16 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { RouterProvider } from '@tanstack/react-router';
-import { AppProviders } from '@/app/providers';
 import { router } from '@/router';
+import { useLocaleStore } from '@/stores/locale.store';
+import { useThemeStore } from '@/stores/theme.store';
+import { AppThemeProvider } from '@/ui/theme/app-theme-provider';
 import 'antd/dist/reset.css';
-import '@/index.css';
+import '@/ui/styles/globals.css';
+import '@/i18n/i18n';
+
+useThemeStore.getState();
+useLocaleStore.getState();
 
 const rootElement = document.getElementById('root');
 if (!rootElement) {
@@ -13,8 +19,8 @@ if (!rootElement) {
 
 createRoot(rootElement).render(
   <StrictMode>
-    <AppProviders>
+    <AppThemeProvider>
       <RouterProvider router={router} />
-    </AppProviders>
+    </AppThemeProvider>
   </StrictMode>,
 );

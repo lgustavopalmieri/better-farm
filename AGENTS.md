@@ -16,3 +16,9 @@ Examples:
 
 - `Agent wf-coder working.`
 - `Agents wf-coder and wf-design working in parallel with skills foo, bar.`
+
+## 2. Do not write comments or READMEs unless asked
+
+Do not add code comments (JSDoc or explanatory inline comments) or create README files unless I explicitly ask for them.
+
+Exception: functional directives that tooling requires are allowed when needed — for example `/// <reference ... />`, `@ts-expect-error`, `@type` JSDoc on config files, and `eslint-disable`.
