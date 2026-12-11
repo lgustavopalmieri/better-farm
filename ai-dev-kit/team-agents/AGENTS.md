@@ -85,5 +85,6 @@ Not every section applies to every agent (e.g., reference products may not fit a
 - `ai-product-manager.md` — Technical AI Product Manager, specialized in better-farm.
 - `software-solutions-architect.md` — Software & Solutions Architect (DDD + agentic AI), specialized in better-farm; owns the architecture decisions and writes them into `architecture/`.
 - `backend-engineer.md` — Backend Engineer for the Python/FastAPI deterministic core (`apps/core`); owns the "how" and the code, with the explicit per-layer code canon (pure domain, UoW, outbox, events, ports & adapters, saga, migrations, Testcontainers tests). Implements the Architect's designs.
+- `frontend-engineer.md` — Frontend Engineer for the React/Vite/TypeScript web app (`apps/web`); owns the "how" and the UI code, with the explicit slice canon (a `ui/` design system + theme tokens, zustand stores, typed per-feature i18n, a `lib/` data boundary over the response envelope, react-hook-form + zod forms, TanStack Query + Router). Builds slices end-to-end mirroring `modules/public/create-account`, token-first and localized and accessible, consuming the core **by contract only**. Implements the Architect's designs and the Backend Engineer's contracts.
 
 _(Add new agents here.)_

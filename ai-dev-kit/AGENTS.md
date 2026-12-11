@@ -44,7 +44,7 @@ Typical prompt: _"Consult `<tool>`'s official documentation for its `<agent|skil
 
 ## 5. Index of areas
 
-- `team-agents/` — agent specs. Current agents: AI Product Manager, Software & Solutions Architect, Backend Engineer. See `team-agents/AGENTS.md`.
+- `team-agents/` — agent specs. Current agents: AI Product Manager, Software & Solutions Architect, Backend Engineer, Frontend Engineer. See `team-agents/AGENTS.md`.
 - `skills/` — _(coming)_
 - `hooks/` — _(coming)_
 
