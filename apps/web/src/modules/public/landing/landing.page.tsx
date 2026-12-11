@@ -1,4 +1,5 @@
 import { ArrowRightOutlined, MessageOutlined } from '@ant-design/icons';
+import { Link } from '@tanstack/react-router';
 import { Button, Flex } from 'antd';
 import { useTranslation } from 'react-i18next';
 import { PublicLayout } from '@/ui/layout/public/public-layout';
@@ -18,9 +19,11 @@ export function LandingPage() {
           <Hero t={t} />
 
           <Flex gap={12} wrap justify="center">
-            <Button type="primary" size="large" icon={<ArrowRightOutlined />} iconPlacement="end">
-              {t('actions.get_started')}
-            </Button>
+            <Link to="/create-account">
+              <Button type="primary" size="large" icon={<ArrowRightOutlined />} iconPlacement="end">
+                {t('actions.get_started')}
+              </Button>
+            </Link>
             <Button size="large" icon={<MessageOutlined />}>
               {t('actions.talk_to_copilot')}
             </Button>

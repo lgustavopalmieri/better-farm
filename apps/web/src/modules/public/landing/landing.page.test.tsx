@@ -1,16 +1,13 @@
-import { render, screen } from '@testing-library/react';
+import { screen } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
+import { createAccountRoute } from '@/modules/public/create-account/create-account.route';
 import { LOCALE } from '@/stores/locale.store';
-import { AppThemeProvider } from '@/ui/theme/app-theme-provider';
-import { LandingPage } from './landing.page';
+import { makeRouteTree, makeRouter } from '@/tests/factories/router.factory';
+import { landingRoute } from './landing.route';
 import { LANDING_TRANSLATIONS, changeLocale, resetLocale } from './@test-utils/landing-i18n';
 
 function renderPage() {
-  return render(
-    <AppThemeProvider>
-      <LandingPage />
-    </AppThemeProvider>,
-  );
+  return makeRouter(makeRouteTree([landingRoute, createAccountRoute]));
 }
 
 afterEach(async () => {
@@ -29,7 +26,7 @@ describe('LandingPage', () => {
     ).toBeInTheDocument();
     expect(screen.getByText(copy.hero.subtitle)).toBeInTheDocument();
     expect(
-      screen.getByRole('button', { name: new RegExp(copy.actions.get_started, 'i') }),
+      screen.getByRole('link', { name: new RegExp(copy.actions.get_started, 'i') }),
     ).toBeInTheDocument();
     expect(screen.getByRole('main')).toBeInTheDocument();
   });
