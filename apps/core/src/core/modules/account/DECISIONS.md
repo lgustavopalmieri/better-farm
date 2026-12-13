@@ -190,17 +190,16 @@ src/core/
     routes/                        #   route registration PER MODULE + the aggregator (composition)
       health.py  account.py        #     each imports its feature router(s) and mounts them
       __init__.py                  #     ALL = (health.register, account.register) — the module list
-  platform/events/                 # event delivery + its composition
-    dispatcher.py (+ _test)        #   InProcessEventDispatcher (event name -> handlers)
-    outbox_relay.py                #   OutboxRelay.run_once/run_forever + create_relay
-    outbox_relay_integration_test.py   #   relay mechanics: dispatch+publish, failure stays pending
-    handlers.py                    #   registers every module's listeners (the aggregator)
-    worker.py                      #   relay worker process (python -m core.platform.events.worker)
+  platform/events/                 # event delivery (ADR-0005): one folder per adapter
+    outbox/outbox_relay.py         #   OutboxRelay(engine, publisher).run_* (publisher injected = DI)
+    sns/sns_event_publisher.py     #   EventPublisher adapter: outbox row -> SNS (boto3, client injected)
+    sqs/sqs_event_consumer.py      #   SqsEventConsumer: poll SQS -> route event_name -> listener
+    handlers.py                    #   build(engine): event_name -> listener registry (the aggregator)
   platform/notifications/          #   EmailSender adapters (dev: logging; SMTP later)
   platform/identity/               #   IdentityProvisioner adapter: in-memory Cognito stand-in (process store) + wire
   platform/authorization/          #   AuthorizationProvider adapter: OpenFGA (sync SDK) + model + wire
   platform/config.py               # DATABASE_URL, OPENFGA_API_URL/STORE_NAME, ACTIVATION_BASE_URL (12-factor)
-  main.py                          # HTTP ASGI entrypoint (core.main:app), at the package root
+  main.py / relay.py / consumer.py # the 3 process entrypoints (composition roots) at the package root
   platform/database/postgres/      # the DB is platform; Postgres is explicit here
     metadata.py                    #   the single shared MetaData + schema names + naming convention
     tables/                        #   table definitions by context (not one-per-module)
@@ -311,9 +310,10 @@ Conventions:
   `platform/http/routes/<module>.py` (each imports the feature's `APIRouter`); the aggregator
   `platform/http/routes/__init__.py` (`ALL`) is the explicit module list; `create_app` is generic
   and just mounts the registrars it is given. Event listeners are registered the same way in
-  `platform/events/handlers.py`. Entrypoints: `main.py` (HTTP, `core.main:app`) and
-  `platform/events/worker.py` (the relay process) — both composition roots that wire modules to
-  platform. A module folder (e.g. `modules/account/`) therefore holds only domain + feature
+  `platform/events/handlers.py`. Entrypoints live at the package root — `main.py` (HTTP,
+  `core.main:app`), `relay.py` (`core.relay`), `consumer.py` (`core.consumer`) — three composition
+  roots that wire modules to platform; the adapters they wire sit in `platform/events/<adapter>/`.
+  A module folder (e.g. `modules/account/`) therefore holds only domain + feature
   slices, no framework wiring. Adding a feature = add its router/listener in the module's
   platform registrar; adding a module = add it to the aggregator.
 - **Done (outbox delivery) — the pattern is closed end-to-end.** The write side (usecase
@@ -343,10 +343,26 @@ Conventions:
   saga rollback, authz fake, identity adapter) and integration tests (OpenFGA adapter against a
   real server; `/activate` end-to-end against Postgres with the fake PDP + isolated identity;
   activation-token delivery through the real relay wiring). Full suite: **59 passing**, lint clean.
+- **Done (dev infra + SMTP + async broker) — delivery is now outbox -> SNS -> SQS -> consumer.**
+  Dev stack in `infra/dev/` (Compose: Postgres+pgvector, OpenFGA, Mailpit, LocalStack SNS/SQS) via
+  `pnpm stack:up`. `SmtpEmailSender` (-> Mailpit) sits behind the `EmailSender` port, selected by
+  `EMAIL_SENDER` (default `logging`, dev uses `smtp`). **The in-process dispatcher was removed**:
+  the relay now publishes each outbox row through an injected `EventPublisher` port
+  (`SnsEventPublisher` — swap to Kafka = a new adapter + one line in `relay.py`) and stays a
+  separate process; a new **consumer process** (`core.consumer`) polls SQS, routes
+  `event_name` -> listener (`handlers.build`), and deletes on success (handler failure leaves the
+  message -> SQS redrive -> DLQ; at-least-once, idempotent listeners). `boto3` added. Verified by
+  unit (fake AWS clients), Testcontainers LocalStack integration (publish->SQS, consume->listener,
+  full loop `account.created`->token), and a live e2e smoke (POST /accounts -> relay -> SNS -> SQS
+  -> consumer -> activation email in Mailpit). Entrypoints live at the package root
+  (`main.py`/`relay.py`/`consumer.py`) and the event adapters are split by folder
+  (`platform/events/{outbox,sns,sqs}/`; the `worker` script was renamed to `relay`). Full suite:
+  **73 passing** (43 unit + 30 integration), ruff clean, `alembic check` no drift.
 - **Next (login slice):** login + refresh **in-memory** (the reference's `token-exchange` +
   `session-auth` ports) so the app is usable after activation — same process store as the
-  in-memory Cognito. Later: real Cognito + OpenFGA pins via env; a broker adapter behind the
-  dispatcher port (SNS/SQS) for cross-service delivery; SMTP for the `EmailSender`.
+  in-memory Cognito. Later: real Cognito + OpenFGA pins via env. (Done since: SMTP `EmailSender`
+  -> Mailpit, and the async broker — outbox -> SNS -> SQS -> consumer — replacing the in-process
+  dispatcher.)
 
 ## Open points to resolve
 

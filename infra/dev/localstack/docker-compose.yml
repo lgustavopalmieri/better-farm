@@ -1,0 +1,28 @@
+name: better-farm-localstack
+
+services:
+  localstack:
+    image: localstack/localstack:4.4.0
+    environment:
+      SERVICES: sqs,sns
+      DEFAULT_REGION: us-east-1
+      LOCALSTACK_HOST: localhost
+      SQS_ENDPOINT_STRATEGY: path
+    ports:
+      - "4566:4566"
+    volumes:
+      - localstack_data:/var/lib/localstack
+    healthcheck:
+      test:
+        - "CMD-SHELL"
+        - |
+          curl -sf http://localhost:4566/_localstack/health \
+            | grep -qE '"sqs": "(available|running)"' \
+          && curl -sf http://localhost:4566/_localstack/health \
+            | grep -qE '"sns": "(available|running)"'
+      interval: 5s
+      timeout: 5s
+      retries: 12
+      start_period: 15s
+volumes:
+  localstack_data:

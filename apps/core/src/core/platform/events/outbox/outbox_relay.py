@@ -1,31 +1,30 @@
-"""The outbox relay: reads unpublished events and delivers them (ADR-0005).
+"""The outbox relay: reads unpublished events and publishes them to the broker (ADR-0005).
 
 Runs as a separate worker process — never in the HTTP server, never once-per-pod. For each
-pending row it dispatches the event; on success it marks ``published_at``; on failure it
-leaves the row pending (retried next pass → at-least-once, so handlers must be idempotent).
+pending row it publishes the event through the injected ``EventPublisher`` (SNS today, a
+different broker later — the relay never knows which); on success it marks ``published_at``;
+on failure it leaves the row pending (retried next pass -> at-least-once, so consumers must
+be idempotent).
 """
 
 from __future__ import annotations
 
 import logging
 import time
-from collections.abc import Callable, Iterable
 
 from sqlalchemy import Engine, func, select, update
 
 from core.platform.database.postgres.tables import outbox
-from core.platform.events.dispatcher import InProcessEventDispatcher
-from core.shared.event.handler import EventDispatcher, EventRecord
+from core.shared.event.handler import EventRecord
+from core.shared.event.publisher import EventPublisher
 
 _logger = logging.getLogger("core.events")
 
-HandlerRegistrar = Callable[[InProcessEventDispatcher, Engine], None]
-
 
 class OutboxRelay:
-    def __init__(self, engine: Engine, dispatcher: EventDispatcher) -> None:
+    def __init__(self, engine: Engine, publisher: EventPublisher) -> None:
         self._engine = engine
-        self._dispatcher = dispatcher
+        self._publisher = publisher
 
     def run_once(self, *, batch_size: int = 100) -> int:
         with self._engine.connect() as connection:
@@ -44,9 +43,9 @@ class OutboxRelay:
                 payload=row.payload,
             )
             try:
-                self._dispatcher.dispatch(record)
+                self._publisher.publish(record)
             except Exception:
-                _logger.exception("failed to deliver outbox event %s (%s)", row.id, row.event_name)
+                _logger.exception("failed to publish outbox event %s (%s)", row.id, row.event_name)
                 continue
             with self._engine.begin() as connection:
                 connection.execute(
@@ -59,10 +58,3 @@ class OutboxRelay:
         while True:
             self.run_once()
             time.sleep(interval_seconds)
-
-
-def create_relay(engine: Engine, *, handlers: Iterable[HandlerRegistrar] = ()) -> OutboxRelay:
-    dispatcher = InProcessEventDispatcher()
-    for register in handlers:
-        register(dispatcher, engine)
-    return OutboxRelay(engine, dispatcher)

@@ -1,1 +1,1 @@
-"""Event delivery: the in-process dispatcher and the outbox relay."""
+"""Event delivery (ADR-0005): the outbox relay (producer) and SQS consumer, by adapter folder."""

@@ -1,0 +1,23 @@
+{
+  "name": "@better-farm/infra",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Local dev infrastructure for better-farm (Docker Compose: Postgres+pgvector, OpenFGA, Mailpit).",
+  "scripts": {
+    "stack:up": "set -e; for service in postgres openfga mailpit localstack; do docker compose -f dev/$service/docker-compose.yml up -d --wait; done; bash dev/localstack/bootstrap.sh",
+    "stack:down": "for service in postgres openfga mailpit localstack; do docker compose -f dev/$service/docker-compose.yml down -v; done",
+    "dev:postgres:up": "docker compose -f dev/postgres/docker-compose.yml up -d --wait",
+    "dev:postgres:down": "docker compose -f dev/postgres/docker-compose.yml down -v",
+    "dev:postgres:logs": "docker compose -f dev/postgres/docker-compose.yml logs -f",
+    "dev:openfga:up": "docker compose -f dev/openfga/docker-compose.yml up -d --wait",
+    "dev:openfga:down": "docker compose -f dev/openfga/docker-compose.yml down -v",
+    "dev:openfga:logs": "docker compose -f dev/openfga/docker-compose.yml logs -f",
+    "dev:mailpit:up": "docker compose -f dev/mailpit/docker-compose.yml up -d --wait",
+    "dev:mailpit:down": "docker compose -f dev/mailpit/docker-compose.yml down -v",
+    "dev:mailpit:logs": "docker compose -f dev/mailpit/docker-compose.yml logs -f",
+    "dev:localstack:up": "docker compose -f dev/localstack/docker-compose.yml up -d --wait",
+    "dev:localstack:down": "docker compose -f dev/localstack/docker-compose.yml down -v",
+    "dev:localstack:logs": "docker compose -f dev/localstack/docker-compose.yml logs -f",
+    "dev:localstack:bootstrap": "bash dev/localstack/bootstrap.sh"
+  }
+}

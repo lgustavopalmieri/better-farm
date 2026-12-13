@@ -15,7 +15,7 @@ from core.modules.account.features.activate.outbound.postgres.token_issuer impor
     SqlAlchemyActivationTokenIssuer,
 )
 from core.platform.config import activation_base_url
-from core.platform.notifications.logging_email_sender import LoggingEmailSender
+from core.platform.notifications.wire import create_email_sender
 from core.shared.clock.system import SystemClock
 from core.shared.ids.uuid_generator import UuidGenerator
 from core.shared.tokens.secrets_generator import SecretTokenGenerator
@@ -27,6 +27,6 @@ def make_account_created_listener(engine: Engine) -> AccountCreatedListener:
         token_generator=SecretTokenGenerator(),
         id_generator=UuidGenerator(),
         clock=SystemClock(),
-        email_sender=LoggingEmailSender(),
+        email_sender=create_email_sender(),
         activation_base_url=activation_base_url(),
     )

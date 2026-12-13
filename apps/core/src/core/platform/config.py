@@ -8,6 +8,16 @@ _DEFAULT_DATABASE_URL = "postgresql+psycopg://better_farm:better_farm@localhost:
 _DEFAULT_OPENFGA_API_URL = "http://localhost:8080"
 _DEFAULT_OPENFGA_STORE_NAME = "better-farm"
 _DEFAULT_ACTIVATION_BASE_URL = "http://localhost:3000"
+_DEFAULT_EMAIL_SENDER = "logging"
+_DEFAULT_SMTP_HOST = "localhost"
+_DEFAULT_SMTP_PORT = 1025
+_DEFAULT_SMTP_FROM = "no-reply@better-farm.local"
+_DEFAULT_AWS_REGION = "us-east-1"
+_DEFAULT_AWS_ENDPOINT_URL = "http://localhost:4566"
+_DEFAULT_SNS_EVENTS_TOPIC_ARN = "arn:aws:sns:us-east-1:000000000000:better-farm-events"
+_DEFAULT_SQS_EVENTS_QUEUE_URL = (
+    "http://localhost:4566/queue/us-east-1/000000000000/better-farm-events"
+)
 
 
 def database_url() -> str:
@@ -25,3 +35,37 @@ def authorization_store_name() -> str:
 def activation_base_url() -> str:
     """Base URL of the web app that hosts the set-password page linked in the email."""
     return os.getenv("ACTIVATION_BASE_URL", _DEFAULT_ACTIVATION_BASE_URL)
+
+
+def email_sender() -> str:
+    """Which EmailSender adapter to build: ``logging`` (default) or ``smtp``."""
+    return os.getenv("EMAIL_SENDER", _DEFAULT_EMAIL_SENDER)
+
+
+def smtp_host() -> str:
+    return os.getenv("SMTP_HOST", _DEFAULT_SMTP_HOST)
+
+
+def smtp_port() -> int:
+    return int(os.getenv("SMTP_PORT", str(_DEFAULT_SMTP_PORT)))
+
+
+def smtp_from() -> str:
+    return os.getenv("SMTP_FROM", _DEFAULT_SMTP_FROM)
+
+
+def aws_region() -> str:
+    return os.getenv("AWS_REGION", _DEFAULT_AWS_REGION)
+
+
+def aws_endpoint_url() -> str | None:
+    """Endpoint for AWS clients (dev: LocalStack). Empty uses real AWS."""
+    return os.getenv("AWS_ENDPOINT_URL", _DEFAULT_AWS_ENDPOINT_URL) or None
+
+
+def sns_events_topic_arn() -> str:
+    return os.getenv("SNS_EVENTS_TOPIC_ARN", _DEFAULT_SNS_EVENTS_TOPIC_ARN)
+
+
+def sqs_events_queue_url() -> str:
+    return os.getenv("SQS_EVENTS_QUEUE_URL", _DEFAULT_SQS_EVENTS_QUEUE_URL)

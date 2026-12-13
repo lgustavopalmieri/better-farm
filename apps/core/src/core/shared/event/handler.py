@@ -1,8 +1,8 @@
 """Consumer-side event contracts.
 
 ``EventRecord`` is what a consumer receives (an outbox row read back: name + time +
-JSON payload). ``EventHandler`` reacts to it. ``EventDispatcher`` routes a record to its
-handlers — in-process now, a broker adapter later (ADR-0005).
+JSON payload); ``EventHandler`` reacts to it. The consumer worker routes a record to the
+handler registered for its name (ADR-0005).
 """
 
 from __future__ import annotations
@@ -21,7 +21,3 @@ class EventRecord:
 
 class EventHandler(Protocol):
     def handle(self, event: EventRecord) -> None: ...
-
-
-class EventDispatcher(Protocol):
-    def dispatch(self, event: EventRecord) -> None: ...
