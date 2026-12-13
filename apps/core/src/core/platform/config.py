@@ -32,6 +32,11 @@ def authorization_store_name() -> str:
     return os.getenv("OPENFGA_STORE_NAME", _DEFAULT_OPENFGA_STORE_NAME)
 
 
+def openfga_store_id() -> str:
+    """Store id from provisioning (``core.provision_openfga``); pinned per environment, stable."""
+    return os.getenv("OPENFGA_STORE_ID", "")
+
+
 def activation_base_url() -> str:
     """Base URL of the web app that hosts the set-password page linked in the email."""
     return os.getenv("ACTIVATION_BASE_URL", _DEFAULT_ACTIVATION_BASE_URL)

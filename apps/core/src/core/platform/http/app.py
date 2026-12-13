@@ -2,10 +2,10 @@
 
 ``create_app`` is generic: it holds the engine and the shared adapters (authorization,
 identity) on ``app.state`` for features to read when wiring their use cases, registers the
-app-wide error handlers, and mounts the route registrars it is given. When an authorization
-provider needs bootstrap (OpenFGA store/model), it is initialized on startup and closed on
-shutdown via the lifespan. The registrars live in ``platform/http/routes``; the entrypoint
-passes them in.
+app-wide error handlers, and mounts the route registrars it is given. The authorization
+provider is pinned to its provisioned store/model ids (provisioning is an admin step, not a
+pod concern) and is closed on shutdown via the lifespan. The registrars live in
+``platform/http/routes``; the entrypoint passes them in.
 """
 
 from __future__ import annotations
@@ -25,8 +25,6 @@ RouteRegistrar = Callable[[FastAPI], None]
 @asynccontextmanager
 async def _lifespan(app: FastAPI) -> AsyncIterator[None]:
     provider = app.state.authorization_provider
-    if provider is not None and hasattr(provider, "initialize"):
-        provider.initialize()
     try:
         yield
     finally:

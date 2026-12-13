@@ -108,8 +108,12 @@ The secure set-password flow. Decisions, each resolving a real choice:
   the next slice.)
 - **OpenFGA is real now (ADR-0004).** Behind the `AuthorizationProvider` port in
   `shared/authorization` (write/delete/check/batch-check tuples), the `platform/authorization`
-  adapter uses the **synchronous** `openfga-sdk`, resolves/creates the store, and publishes the
-  model on startup (app lifespan — bootstrap, like migrations, kept off the data-plane port).
+  adapter uses the **synchronous** `openfga-sdk` for the **data plane only** (check/write). The
+  store + model are created by an **admin step** (`core.provision_openfga`, run once per
+  environment like `alembic upgrade head`, never per pod); pods pin the store (`OPENFGA_STORE_ID`,
+  stable per environment) and use its **latest** model, creating/writing nothing on boot
+  (ADR-0004/ADR-0008). The model is versioned in git (`MODEL_VERSION`); CI applies a new version
+  via the job when that file changes.
   MVP model: `type user`, `type account` with `owner` and the `can_*` account permissions it
   implies (farm-resource hierarchy arrives with those features). An **in-memory fake PDP**
   (`shared/authorization/fake.py`) backs the fast unit tests; the real adapter has its own
@@ -334,7 +338,7 @@ Conventions:
   port + `IdentityError` + fake), `shared/authorization` (`AuthorizationProvider` PDP port +
   tuples + relations + in-memory fake). New adapters: `platform/identity` (in-memory Cognito
   stand-in, process-level store) and `platform/authorization` (**real OpenFGA**, sync SDK,
-  store/model published on startup). New table `identity.activation_tokens` (hash unique, TTL,
+  store/model provisioned by an admin step, not the lifespan). New table `identity.activation_tokens` (hash unique, TTL,
   `consumed_at`) + Alembic revision `a1f4c9d2e7b8` (migration drift-checked). New feature
   `modules/account/features/activate/`: the `account.created` listener now issues + hashes +
   stores the token and emails the link (replacing the welcome-only listener, moved out of
@@ -358,6 +362,17 @@ Conventions:
   (`main.py`/`relay.py`/`consumer.py`) and the event adapters are split by folder
   (`platform/events/{outbox,sns,sqs}/`; the `worker` script was renamed to `relay`). Full suite:
   **73 passing** (43 unit + 30 integration), ruff clean, `alembic check` no drift.
+- **Done (OpenFGA provisioning as an admin step) — out of the pod lifespan.** The store + model
+  bootstrap moved from the HTTP lifespan to `core.provision_openfga` (admin entrypoint at the
+  package root, `pnpm provision:openfga`), run once per environment like migrations: it
+  resolves/creates the store, writes the model (versioned in git via `MODEL_VERSION`), and prints
+  `OPENFGA_STORE_ID` (stable per environment) — pods use the store's **latest** model, so no
+  model_id is pinned. The data-plane adapter is now pure (client pinned to the store, no
+  create/write on boot); pods read only `OPENFGA_STORE_ID`, so N pods never race to create a store
+  or pile up model versions. The
+  provisioning logic is in `platform/authorization/provisioning.py` (unit-tested with a fake
+  client); the Testcontainers fixture provisions-then-pins, so integration tests exercise the real
+  provisioning. Full suite: **75 passing** (45 unit + 30 integration), ruff clean.
 - **Next (login slice):** login + refresh **in-memory** (the reference's `token-exchange` +
   `session-auth` ports) so the app is usable after activation — same process store as the
   in-memory Cognito. Later: real Cognito + OpenFGA pins via env. (Done since: SMTP `EmailSender`

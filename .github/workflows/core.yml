@@ -1,0 +1,56 @@
+name: core
+
+on:
+  push:
+    branches: [develop, main]
+    paths:
+      - "apps/core/**"
+      - ".github/workflows/core.yml"
+  pull_request:
+    branches: [develop, main]
+    paths:
+      - "apps/core/**"
+      - ".github/workflows/core.yml"
+
+defaults:
+  run:
+    working-directory: apps/core
+
+jobs:
+  check:
+    name: lint + unit
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Poetry
+        run: pipx install poetry
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: poetry
+          cache-dependency-path: apps/core/poetry.lock
+      - name: Install dependencies
+        run: poetry install --no-interaction
+      - name: Ruff
+        run: poetry run ruff check .
+      - name: Unit tests
+        run: poetry run pytest -m "not integration"
+
+  integration:
+    name: integration (Testcontainers)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Poetry
+        run: pipx install poetry
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: poetry
+          cache-dependency-path: apps/core/poetry.lock
+      - name: Install dependencies
+        run: poetry install --no-interaction
+      - name: Integration tests
+        env:
+          TESTCONTAINERS_RYUK_DISABLED: "true"
+        run: poetry run pytest -m integration

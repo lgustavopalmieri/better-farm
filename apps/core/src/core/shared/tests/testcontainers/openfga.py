@@ -1,8 +1,9 @@
 """OpenFGA Testcontainers fixtures.
 
 ``openfga_url`` is session-scoped: it starts one in-memory OpenFGA server and waits for its
-health check. ``openfga_provider`` is function-scoped: it builds a provider against a store
-named uniquely per test and publishes the model, so tests never share relationship tuples.
+health check. ``openfga_provider`` is function-scoped: it provisions a store + model named
+uniquely per test (mirroring the admin provisioning step) and builds a data-plane provider
+pinned to the resulting ids, so tests never share tuples and exercise the real provisioning.
 """
 
 from __future__ import annotations
@@ -19,7 +20,10 @@ from testcontainers.core.container import DockerContainer
 from core.platform.authorization.openfga_authorization_provider import (
     OpenFgaAuthorizationProvider,
 )
-from core.platform.authorization.wire import create_openfga_authorization_provider
+from core.platform.authorization.wire import (
+    create_openfga_authorization_provider,
+    provision_openfga_authorization,
+)
 
 _OPENFGA_IMAGE = "openfga/openfga:v1.10.5"
 _HTTP_PORT = 8080
@@ -64,10 +68,12 @@ def openfga_url() -> Iterator[str]:
 
 @pytest.fixture
 def openfga_provider(openfga_url: str) -> Iterator[OpenFgaAuthorizationProvider]:
-    provider = create_openfga_authorization_provider(
+    provisioning = provision_openfga_authorization(
         api_url=openfga_url, store_name=f"better-farm-test-{uuid.uuid4()}"
     )
-    provider.initialize()
+    provider = create_openfga_authorization_provider(
+        api_url=openfga_url, store_id=provisioning.store_id
+    )
     try:
         yield provider
     finally:

@@ -25,6 +25,8 @@ from core.shared.authorization.relations import (
     USER_TYPE,
 )
 
+MODEL_VERSION = 1
+
 _SCHEMA_VERSION = "1.1"
 
 
