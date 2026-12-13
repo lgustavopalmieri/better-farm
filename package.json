@@ -5,7 +5,7 @@
   "description": "better-farm — evidence-first production copilot for small-scale and family farmers (Turborepo monorepo).",
   "packageManager": "pnpm@11.22.0",
   "engines": {
-    "node": ">=20"
+    "node": ">=22.13"
   },
   "scripts": {
     "dev": "turbo run dev",

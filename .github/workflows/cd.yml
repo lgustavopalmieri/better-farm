@@ -1,0 +1,48 @@
+name: cd
+
+on:
+  push:
+    branches: [develop, main]
+
+jobs:
+  provision-authz:
+    name: authorization model (dry-run)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Resolve target environment
+        id: env
+        run: |
+          if [ "${{ github.ref_name }}" = "main" ]; then
+            echo "name=production" >> "$GITHUB_OUTPUT"
+          else
+            echo "name=staging" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Detect authorization model change
+        id: diff
+        run: |
+          model="apps/core/src/core/platform/authorization/authorization_model.py"
+          before="${{ github.event.before }}"
+          if [ -z "$before" ] || [ "$before" = "0000000000000000000000000000000000000000" ]; then
+            changed=true
+          elif git diff --name-only "$before" "${{ github.sha }}" | grep -qx "$model"; then
+            changed=true
+          else
+            changed=false
+          fi
+          echo "changed=$changed" >> "$GITHUB_OUTPUT"
+      - name: Plan authorization provisioning
+        run: |
+          model="apps/core/src/core/platform/authorization/authorization_model.py"
+          version=$(grep -oP 'MODEL_VERSION\s*=\s*\K[0-9]+' "$model" || echo unknown)
+          echo "target environment : ${{ steps.env.outputs.name }}"
+          echo "authz model version: $version"
+          echo "model changed here : ${{ steps.diff.outputs.changed }}"
+          if [ "${{ steps.diff.outputs.changed }}" = "true" ]; then
+            echo "PLAN: run 'python -m core.provision_openfga' against ${{ steps.env.outputs.name }}, capture OPENFGA_STORE_ID, then 'alembic upgrade head'"
+          else
+            echo "PLAN: authz model unchanged — no provisioning needed this deploy"
+          fi
+          echo "DRY-RUN: real deploy/provisioning deferred until the cloud target (ECS/Terraform, ADR-0008) exists"
