@@ -31,6 +31,7 @@ def main() -> None:
         client=boto3.client("sqs", region_name=aws_region(), endpoint_url=aws_endpoint_url()),
         handlers=handlers.build(engine),
     )
+    logging.getLogger("core.consumer").info("consumer started — polling %s", sqs_events_queue_url())
     consumer.run_forever()
 
 

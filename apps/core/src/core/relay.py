@@ -30,6 +30,7 @@ def main() -> None:
         client=boto3.client("sns", region_name=aws_region(), endpoint_url=aws_endpoint_url()),
     )
     relay = OutboxRelay(create_db_engine(database_url()), publisher)
+    logging.getLogger("core.relay").info("relay started — polling the outbox")
     relay.run_forever()
 
 

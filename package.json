@@ -13,7 +13,8 @@
     "lint": "turbo run lint",
     "test": "turbo run test",
     "stack:up": "pnpm --filter @better-farm/infra run stack:up",
-    "stack:down": "pnpm --filter @better-farm/infra run stack:down"
+    "stack:down": "pnpm --filter @better-farm/infra run stack:down",
+    "dev:local": "bash scripts/dev.sh"
   },
   "devDependencies": {
     "turbo": "^2.3.0"
