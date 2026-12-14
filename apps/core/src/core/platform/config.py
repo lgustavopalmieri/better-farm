@@ -86,3 +86,6 @@ def cookie_domain() -> str | None:
 def refresh_cookie_max_age() -> int:
     """Seconds the refresh-token cookie persists (default 30 days)."""
     return int(os.getenv("REFRESH_COOKIE_MAX_AGE", str(30 * 24 * 3600)))
+def refresh_cookie_path() -> str:
+    """Path the browser scopes the refresh cookie to (default /refresh; set per env in prod)."""
+    return os.getenv("REFRESH_COOKIE_PATH", "/refresh")

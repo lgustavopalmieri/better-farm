@@ -90,3 +90,31 @@ def test_clear_session_cookies_expires_both_cookies() -> None:
     assert jar[ACCESS_TOKEN_COOKIE]["path"] == "/"
     assert jar[REFRESH_TOKEN_COOKIE]["max-age"] == "0"
     assert jar[REFRESH_TOKEN_COOKIE]["path"] == REFRESH_COOKIE_PATH
+
+
+def test_refresh_cookie_path_follows_the_policy() -> None:
+    response = JSONResponse(content={})
+
+    set_session_cookies(
+        response,
+        access_token="a",
+        refresh_token="r",
+        access_max_age=60,
+        policy=_policy(refresh_path="/api/refresh"),
+    )
+
+    jar = _cookies(response)
+    assert jar[REFRESH_TOKEN_COOKIE]["path"] == "/api/refresh"
+    assert jar[ACCESS_TOKEN_COOKIE]["path"] == "/"
+
+
+def test_clear_uses_the_policy_refresh_path() -> None:
+    response = JSONResponse(content={})
+
+    clear_session_cookies(response, policy=_policy(refresh_path="/api/refresh"))
+
+    assert _cookies(response)[REFRESH_TOKEN_COOKIE]["path"] == "/api/refresh"
+
+
+def test_default_policy_scopes_refresh_to_the_refresh_path() -> None:
+    assert default_cookie_policy().refresh_path == REFRESH_COOKIE_PATH

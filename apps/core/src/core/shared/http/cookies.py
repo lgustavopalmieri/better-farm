@@ -26,6 +26,7 @@ class CookiePolicy:
     samesite: SameSite
     domain: str | None
     refresh_max_age: int  # seconds the refresh cookie persists
+    refresh_path: str = REFRESH_COOKIE_PATH
 
 
 def default_cookie_policy() -> CookiePolicy:
@@ -60,7 +61,7 @@ def set_session_cookies(
         REFRESH_TOKEN_COOKIE,
         refresh_token,
         max_age=policy.refresh_max_age,
-        path=REFRESH_COOKIE_PATH,
+        path=policy.refresh_path,
         httponly=True,
         secure=policy.secure,
         samesite=policy.samesite,
@@ -79,7 +80,7 @@ def clear_session_cookies(response: Response, *, policy: CookiePolicy) -> None:
     )
     response.delete_cookie(
         REFRESH_TOKEN_COOKIE,
-        path=REFRESH_COOKIE_PATH,
+        path=policy.refresh_path,
         domain=policy.domain,
         secure=policy.secure,
         httponly=True,

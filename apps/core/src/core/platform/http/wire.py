@@ -11,6 +11,7 @@ from core.platform.config import (
     cookie_samesite,
     cookie_secure,
     refresh_cookie_max_age,
+    refresh_cookie_path,
 )
 from core.shared.http import CookiePolicy
 
@@ -22,4 +23,5 @@ def create_cookie_policy() -> CookiePolicy:
         samesite=cookie_samesite(),
         domain=cookie_domain(),
         refresh_max_age=refresh_cookie_max_age(),
+        refresh_path=refresh_cookie_path(),
     )

@@ -389,10 +389,13 @@ Conventions:
   Pure reads use a **read-only unit of work** (`engine.connect()`, no write tx); new index
   `ix_users_idp_subject` (migration `b7e2a4c9d1f3`) backs the lookup. **Tokens are delivered as
   httpOnly cookies, never in the body** (an XSS flaw cannot read the session): access cookie
-  `Path=/`, refresh cookie `Path=/refresh` (so the browser only sends it when refreshing); the
-  body carries only `{token_type, expires_in}`. `POST /refresh` reads the refresh cookie (no body);
-  a missing cookie is a 401. Cookie policy (`Secure`/`SameSite`/domain/refresh TTL) is config
-  (`shared/http/cookies.py`, `COOKIE_*` / `REFRESH_COOKIE_MAX_AGE`). The in-memory authenticator
+  `Path=/`, refresh cookie `Path=/refresh` by default (so the browser only sends it when
+  refreshing); the body carries only `{token_type, expires_in}`. `POST /refresh` reads the refresh
+  cookie (no body); a missing cookie is a 401. Cookie policy
+  (`Secure`/`SameSite`/domain/refresh TTL/path) is config (`shared/http/cookies.py`, `COOKIE_*` /
+  `REFRESH_COOKIE_MAX_AGE` / `REFRESH_COOKIE_PATH`); the refresh path is config so a deployment that
+  serves refresh under a prefix (e.g. `/api/refresh`) still scopes the cookie to it. The in-memory
+  authenticator
   stand-in shares the provisioner's process `_CREDENTIALS` store and mints opaque tokens
   (`secrets.token_urlsafe`); real Cognito swaps the adapter only. **Follow-up:** when real Cognito
   lands, disabling a user should also disable the Cognito user so `authenticate` fails upstream
