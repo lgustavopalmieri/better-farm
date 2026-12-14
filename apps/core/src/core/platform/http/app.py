@@ -39,6 +39,7 @@ def create_app(
     authorization_provider: object | None = None,
     identity_provisioner: object | None = None,
     authenticator: object | None = None,
+    token_verifier: object | None = None,
     cookie_policy: object | None = None,
 ) -> FastAPI:
     app = FastAPI(
@@ -51,6 +52,7 @@ def create_app(
     app.state.authorization_provider = authorization_provider
     app.state.identity_provisioner = identity_provisioner
     app.state.authenticator = authenticator
+    app.state.token_verifier = token_verifier
     app.state.cookie_policy = cookie_policy
     register_error_handlers(app)
     for register in routers:

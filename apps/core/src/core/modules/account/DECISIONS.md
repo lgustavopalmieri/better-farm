@@ -400,6 +400,30 @@ Conventions:
   are **two independent slices** (per-feature repos/UoW/errors/inbound duplicated on purpose,
   slice independence). Full suite: **101 passing** (60 unit + 41 integration), ruff clean,
   `alembic check` no drift.
+- **Done (authentication boundary + logout + `/me`) — private routes carry an identity; logout
+  revokes and clears the cookies; `/me` lists the caller's accounts.** The boundary (ADR-0003
+  addendum): `AuthenticatedIdentity` (`user_id`, `subject`, `email`, `name`) is
+  **account-independent** (Model B — a user may be in several accounts with different roles) and a
+  **mandatory input to every protected use case** (protocol-agnostic) — the output of
+  authentication and the input to authorization. New `TokenVerifier` port (`shared/identity`): the
+  stand-in introspects the opaque access token to a `subject` and resolves the **user** from our
+  DB by `idp_subject` (the `ix_users_idp_subject` index); real Cognito will verify the JWT offline
+  against JWKS. HTTP edge: the `require_identity` dependency (`shared/http`) turns the access cookie
+  into the identity, and an app-wide handler maps `MissingAccessToken`/`InvalidAccessToken` → 401;
+  public routes simply do not declare it. Private use cases extend `AuthenticatedUsecase`
+  (`shared/usecase`: requires the identity, `execute(data, identity)` → `handle`); `AuthorizedUsecase`
+  (adds the OpenFGA gate over the request's account) is deferred to the first resource feature.
+  **Tenant isolation is not the authz check alone**: resource requests will bind the account, verify
+  membership, and set Postgres RLS (ADR-0006) so the DB scopes every query — OpenFGA is fine-grained
+  on top; both land with the first resource feature. `logout` (private): `sign_out(subject)` on the
+  `Authenticator` port revokes the subject's sessions in the stand-in, and `POST /logout` clears both
+  cookies — **server-side revocation**, proven e2e. `/me` (private, `features/me`): a read-only UoW
+  lists the caller's own memberships (`memberships ⋈ accounts` by `user_id`) →
+  `{ user, memberships: [{account_id, account_name, role}] }`, the UI's source for the account
+  picker without trusting token claims. Follow-ups: real Cognito (JWT/JWKS + `GlobalSignOut`),
+  claims-vs-DB resolution of `user_id` (account/role are per-request), and the RLS + membership gate
+  with the first resource feature. Full suite: **117 passing** (68 unit + 49 integration), ruff
+  clean, `alembic check` no drift.
 
 ## Open points to resolve
 

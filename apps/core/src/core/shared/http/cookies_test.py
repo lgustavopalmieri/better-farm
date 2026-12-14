@@ -9,6 +9,7 @@ from core.shared.http.cookies import (
     REFRESH_COOKIE_PATH,
     REFRESH_TOKEN_COOKIE,
     CookiePolicy,
+    clear_session_cookies,
     default_cookie_policy,
     set_session_cookies,
 )
@@ -77,3 +78,15 @@ def test_default_policy_is_secure_and_lax() -> None:
     policy = default_cookie_policy()
     assert policy.secure is True
     assert policy.samesite == "lax"
+
+
+def test_clear_session_cookies_expires_both_cookies() -> None:
+    response = JSONResponse(content={})
+
+    clear_session_cookies(response, policy=_policy())
+
+    jar = _cookies(response)
+    assert jar[ACCESS_TOKEN_COOKIE]["max-age"] == "0"
+    assert jar[ACCESS_TOKEN_COOKIE]["path"] == "/"
+    assert jar[REFRESH_TOKEN_COOKIE]["max-age"] == "0"
+    assert jar[REFRESH_TOKEN_COOKIE]["path"] == REFRESH_COOKIE_PATH

@@ -1,13 +1,18 @@
-"""Test doubles for the identity ports: records provisioning and authentication in memory."""
+"""Test doubles for the identity ports: provisioning, authentication, token verification."""
 
 from __future__ import annotations
 
 from core.shared.identity.authentication import AuthenticatedSession, AuthTokens, Credentials
-from core.shared.identity.errors import InvalidCredentials, InvalidRefreshToken
+from core.shared.identity.errors import (
+    InvalidAccessToken,
+    InvalidCredentials,
+    InvalidRefreshToken,
+)
 from core.shared.identity.provisioning import (
     AccountIdentityProvisioningInput,
     IdentityProvisioningResult,
 )
+from core.shared.identity.token_verifier import AuthenticatedIdentity
 
 _ACCESS_TOKEN_TTL_SECONDS = 3600
 
@@ -54,6 +59,10 @@ class InMemoryAuthenticator:
             raise InvalidRefreshToken()
         return self._issue(subject)
 
+    def sign_out(self, subject: str) -> None:
+        for token in [t for t, s in self._refresh_tokens.items() if s == subject]:
+            del self._refresh_tokens[token]
+
     def _issue(self, subject: str) -> AuthenticatedSession:
         self._counter += 1
         refresh_token = f"refresh-{self._counter}"
@@ -65,3 +74,19 @@ class InMemoryAuthenticator:
             expires_in=_ACCESS_TOKEN_TTL_SECONDS,
         )
         return AuthenticatedSession(subject=subject, tokens=tokens)
+
+
+class InMemoryTokenVerifier:
+    """Seedable test double for the TokenVerifier port: map an access token to its identity."""
+
+    def __init__(self) -> None:
+        self._identities: dict[str, AuthenticatedIdentity] = {}
+
+    def register(self, access_token: str, identity: AuthenticatedIdentity) -> None:
+        self._identities[access_token] = identity
+
+    def verify(self, access_token: str) -> AuthenticatedIdentity:
+        identity = self._identities.get(access_token)
+        if identity is None:
+            raise InvalidAccessToken()
+        return identity

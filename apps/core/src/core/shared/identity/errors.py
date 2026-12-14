@@ -39,3 +39,21 @@ class InvalidRefreshToken(IdentityError):
 
     def __init__(self) -> None:
         super().__init__("invalid or expired refresh token")
+
+
+class InvalidAccessToken(IdentityError):
+    """The access token is missing structure, invalid, or expired. Maps to 401.
+
+    Raised by the token verifier in the adapter when a presented access token cannot be
+    turned into an identity — never inside a use case.
+    """
+
+    def __init__(self) -> None:
+        super().__init__("invalid or expired access token")
+
+
+class MissingAccessToken(IdentityError):
+    """No access token was presented on a request that requires one. Maps to 401."""
+
+    def __init__(self) -> None:
+        super().__init__("not authenticated")

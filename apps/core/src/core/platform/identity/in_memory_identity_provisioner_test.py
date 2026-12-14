@@ -104,3 +104,16 @@ def test_refresh_returns_a_new_session_for_a_known_token() -> None:
 def test_refresh_rejects_an_unknown_token() -> None:
     with pytest.raises(InvalidRefreshToken):
         InMemoryAuthenticator({}, {}).refresh("nope")
+
+
+def test_sign_out_revokes_the_subjects_sessions() -> None:
+    store, subject = _seeded()
+    authenticator = InMemoryAuthenticator(store, {}, {})
+    issued = authenticator.authenticate(
+        Credentials(email="owner@farm.example", password="s3cret-pass")
+    )
+
+    authenticator.sign_out(subject)
+
+    with pytest.raises(InvalidRefreshToken):
+        authenticator.refresh(issued.tokens.refresh_token)

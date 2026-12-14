@@ -66,3 +66,22 @@ def set_session_cookies(
         samesite=policy.samesite,
         domain=policy.domain,
     )
+
+
+def clear_session_cookies(response: Response, *, policy: CookiePolicy) -> None:
+    response.delete_cookie(
+        ACCESS_TOKEN_COOKIE,
+        path="/",
+        domain=policy.domain,
+        secure=policy.secure,
+        httponly=True,
+        samesite=policy.samesite,
+    )
+    response.delete_cookie(
+        REFRESH_TOKEN_COOKIE,
+        path=REFRESH_COOKIE_PATH,
+        domain=policy.domain,
+        secure=policy.secure,
+        httponly=True,
+        samesite=policy.samesite,
+    )
