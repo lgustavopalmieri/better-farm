@@ -3,6 +3,8 @@ import LanguageDetector from 'i18next-browser-languagedetector';
 import { initReactI18next } from 'react-i18next';
 import { commonEn } from '@/i18n/common/common.en';
 import { commonPt } from '@/i18n/common/common.pt';
+import { activateEn } from '@/modules/public/activate/i18n/activate.en';
+import { activatePt } from '@/modules/public/activate/i18n/activate.pt';
 import { createAccountEn } from '@/modules/public/create-account/i18n/create-account.en';
 import { createAccountPt } from '@/modules/public/create-account/i18n/create-account.pt';
 import { landingEn } from '@/modules/public/landing/i18n/landing.en';
@@ -22,6 +24,7 @@ i18n
         'locale-dropdown': localeDropdownPt,
         landing: landingPt,
         'create-account': createAccountPt,
+        activate: activatePt,
         common: commonPt,
       },
       en: {
@@ -29,6 +32,7 @@ i18n
         'locale-dropdown': localeDropdownEn,
         landing: landingEn,
         'create-account': createAccountEn,
+        activate: activateEn,
         common: commonEn,
       },
     },
