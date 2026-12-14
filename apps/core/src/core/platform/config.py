@@ -74,3 +74,15 @@ def sns_events_topic_arn() -> str:
 
 def sqs_events_queue_url() -> str:
     return os.getenv("SQS_EVENTS_QUEUE_URL", _DEFAULT_SQS_EVENTS_QUEUE_URL)
+def cookie_secure() -> bool:
+    """Set the Secure flag on auth cookies (default true; dev over http sets false)."""
+    return os.getenv("COOKIE_SECURE", "true").strip().lower() != "false"
+def cookie_samesite() -> str:
+    """SameSite policy for auth cookies: lax (default), strict, or none."""
+    return os.getenv("COOKIE_SAMESITE", "lax").strip().lower()
+def cookie_domain() -> str | None:
+    """Domain for auth cookies; empty means host-only (no Domain attribute)."""
+    return os.getenv("COOKIE_DOMAIN") or None
+def refresh_cookie_max_age() -> int:
+    """Seconds the refresh-token cookie persists (default 30 days)."""
+    return int(os.getenv("REFRESH_COOKIE_MAX_AGE", str(30 * 24 * 3600)))

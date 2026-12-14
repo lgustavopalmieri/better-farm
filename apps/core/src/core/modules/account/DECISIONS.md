@@ -378,6 +378,28 @@ Conventions:
   in-memory Cognito. Later: real Cognito + OpenFGA pins via env. (Done since: SMTP `EmailSender`
   -> Mailpit, and the async broker — outbox -> SNS -> SQS -> consumer — replacing the in-process
   dispatcher.)
+- **Done (login + refresh slice) — session issuance end-to-end, in-memory IdP, tokens in
+  httpOnly cookies.** New shared `Authenticator` port (`shared/identity/authentication.py`):
+  `authenticate(Credentials)` + `refresh(refresh_token)` -> `AuthenticatedSession(subject, tokens)`;
+  the `subject` (IdP `sub`) links to `users.idp_subject`. Login/refresh are **IdP authentication +
+  our active-user gate**: Cognito only authenticates; the rule that a non-active (e.g. disabled)
+  user may not sign in is **ours**, read from our DB by subject (`UserNotActive` -> 403). Order is
+  **authenticate -> check status**, so a wrong password never reveals whether the account exists;
+  a user disabled after login is blocked at the next refresh (session revocation via the gate).
+  Pure reads use a **read-only unit of work** (`engine.connect()`, no write tx); new index
+  `ix_users_idp_subject` (migration `b7e2a4c9d1f3`) backs the lookup. **Tokens are delivered as
+  httpOnly cookies, never in the body** (an XSS flaw cannot read the session): access cookie
+  `Path=/`, refresh cookie `Path=/refresh` (so the browser only sends it when refreshing); the
+  body carries only `{token_type, expires_in}`. `POST /refresh` reads the refresh cookie (no body);
+  a missing cookie is a 401. Cookie policy (`Secure`/`SameSite`/domain/refresh TTL) is config
+  (`shared/http/cookies.py`, `COOKIE_*` / `REFRESH_COOKIE_MAX_AGE`). The in-memory authenticator
+  stand-in shares the provisioner's process `_CREDENTIALS` store and mints opaque tokens
+  (`secrets.token_urlsafe`); real Cognito swaps the adapter only. **Follow-up:** when real Cognito
+  lands, disabling a user should also disable the Cognito user so `authenticate` fails upstream
+  (today a disabled user's tokens are minted then discarded, never returned). login and refresh
+  are **two independent slices** (per-feature repos/UoW/errors/inbound duplicated on purpose,
+  slice independence). Full suite: **101 passing** (60 unit + 41 integration), ruff clean,
+  `alembic check` no drift.
 
 ## Open points to resolve
 

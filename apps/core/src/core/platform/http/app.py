@@ -38,6 +38,8 @@ def create_app(
     routers: Iterable[RouteRegistrar] = (),
     authorization_provider: object | None = None,
     identity_provisioner: object | None = None,
+    authenticator: object | None = None,
+    cookie_policy: object | None = None,
 ) -> FastAPI:
     app = FastAPI(
         title="better-farm core",
@@ -48,6 +50,8 @@ def create_app(
     app.state.engine = engine
     app.state.authorization_provider = authorization_provider
     app.state.identity_provisioner = identity_provisioner
+    app.state.authenticator = authenticator
+    app.state.cookie_policy = cookie_policy
     register_error_handlers(app)
     for register in routers:
         register(app)

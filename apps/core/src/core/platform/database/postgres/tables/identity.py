@@ -40,6 +40,8 @@ users = Table(
     Column("created_at", DateTime(timezone=True), nullable=False),
     # Safety: the owner email is unique platform-wide, enforced at the DB.
     UniqueConstraint("email", name=USERS_EMAIL_UNIQUE),
+    # Performance: look up the user by identity-provider subject on login/refresh.
+    Index("ix_users_idp_subject", "idp_subject"),
     schema=IDENTITY_SCHEMA,
 )
 
