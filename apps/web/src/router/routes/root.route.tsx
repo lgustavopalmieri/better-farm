@@ -1,5 +1,10 @@
-import { Outlet, createRootRoute } from '@tanstack/react-router';
+import type { QueryClient } from '@tanstack/react-query';
+import { Outlet, createRootRouteWithContext } from '@tanstack/react-router';
 import { TanStackRouterDevtools } from '@tanstack/react-router-devtools';
+
+export interface RouterContext {
+  queryClient: QueryClient;
+}
 
 function RootLayout() {
   return (
@@ -10,6 +15,6 @@ function RootLayout() {
   );
 }
 
-export const rootRoute = createRootRoute({
+export const rootRoute = createRootRouteWithContext<RouterContext>()({
   component: RootLayout,
 });

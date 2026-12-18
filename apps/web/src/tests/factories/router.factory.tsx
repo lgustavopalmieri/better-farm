@@ -23,7 +23,7 @@ export function makeRouter(routeTree: AnyRoute, options: MakeRouterOptions = {})
   const { initialPath = '/', queryClient } = options;
   const client = makeQueryClient(queryClient);
   const history = createMemoryHistory({ initialEntries: [initialPath] });
-  const router = createRouter({ routeTree, history });
+  const router = createRouter({ routeTree, history, context: { queryClient: client } });
 
   return render(
     <QueryClientProvider client={client}>
