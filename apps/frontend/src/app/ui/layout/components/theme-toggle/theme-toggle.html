@@ -1,0 +1,15 @@
+<button
+  nz-button
+  nzType="text"
+  nzShape="circle"
+  [attr.aria-label]="
+    (store.isDark() ? 'theme-toggle.to_light' : 'theme-toggle.to_dark') | translate
+  "
+  (click)="store.toggle()"
+>
+  @if (store.isDark()) {
+    <nz-icon nzType="sun" nzTheme="outline" aria-hidden="true" />
+  } @else {
+    <nz-icon nzType="moon" nzTheme="outline" aria-hidden="true" />
+  }
+</button>

@@ -1,0 +1,16 @@
+.landing-hero {
+  display: flex;
+  min-height: calc(100dvh - 64px - 6rem);
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 40px;
+  padding: 48px 24px;
+}
+
+.landing-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px;
+}

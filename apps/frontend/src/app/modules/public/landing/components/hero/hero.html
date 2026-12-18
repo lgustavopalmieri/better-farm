@@ -1,0 +1,13 @@
+<div class="hero">
+  <span class="hero-eyebrow">{{ 'landing.eyebrow' | translate }}</span>
+  <h1 class="hero-title">{{ 'landing.hero.title' | translate }}</h1>
+  <p class="hero-subtitle">{{ 'landing.hero.subtitle' | translate }}</p>
+  <ul class="hero-highlights">
+    @for (highlight of highlights; track highlight.key) {
+      <li>
+        <nz-icon [nzType]="highlight.icon" nzTheme="outline" />
+        <span>{{ highlight.key | translate }}</span>
+      </li>
+    }
+  </ul>
+</div>

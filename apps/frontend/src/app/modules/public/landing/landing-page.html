@@ -1,0 +1,13 @@
+<app-public-layout>
+  <section class="landing-hero">
+    <app-hero />
+    <div class="landing-actions">
+      <a routerLink="/create-account" nz-button nzType="primary" nzSize="large">
+        {{ 'landing.actions.get_started' | translate }}
+      </a>
+      <button nz-button nzSize="large" type="button">
+        {{ 'landing.actions.talk_to_copilot' | translate }}
+      </button>
+    </div>
+  </section>
+</app-public-layout>

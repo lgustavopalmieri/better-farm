@@ -1,0 +1,16 @@
+:root {
+  --bf-accent: #367b57;
+}
+
+html.dark {
+  --bf-accent: #4e9c72;
+}
+
+html,
+body {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+}

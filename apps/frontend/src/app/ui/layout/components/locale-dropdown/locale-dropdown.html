@@ -1,0 +1,17 @@
+<button
+  nz-button
+  nzType="text"
+  nz-dropdown
+  [nzDropdownMenu]="menu"
+  [attr.aria-label]="'locale-dropdown.aria_label' | translate"
+>
+  <app-flag [code]="currentFlag()" />
+</button>
+
+<nz-dropdown-menu #menu="nzDropdownMenu">
+  <ul nz-menu>
+    @for (option of options; track option.locale) {
+      <app-locale-option [locale]="option.locale" [label]="option.label" [flag]="option.flag" />
+    }
+  </ul>
+</nz-dropdown-menu>

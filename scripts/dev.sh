@@ -10,7 +10,7 @@ export AWS_ACCESS_KEY_ID="test"
 export AWS_SECRET_ACCESS_KEY="test"
 export AWS_REGION="us-east-1"
 export EMAIL_SENDER="smtp"
-export ACTIVATION_BASE_URL="http://localhost:5173"
+export ACTIVATION_BASE_URL="http://localhost:4200"
 
 echo "==> dev stack"
 pnpm stack:up
@@ -23,10 +23,10 @@ OPENFGA_STORE_ID="$(pnpm --silent --filter @better-farm/core provision:openfga |
 export OPENFGA_STORE_ID
 echo "    OPENFGA_STORE_ID=$OPENFGA_STORE_ID"
 
-echo "==> api + relay + consumer + web (Ctrl-C stops all)"
+echo "==> api + relay + consumer + frontend (Ctrl-C stops all)"
 trap 'kill 0' EXIT
 pnpm --filter @better-farm/core dev &
 pnpm --filter @better-farm/core relay &
 pnpm --filter @better-farm/core consumer &
-pnpm --filter @better-farm/web dev &
+pnpm --filter @better-farm/frontend dev &
 wait

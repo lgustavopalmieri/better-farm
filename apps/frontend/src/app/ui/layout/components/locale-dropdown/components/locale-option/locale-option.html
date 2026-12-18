@@ -1,0 +1,10 @@
+<li
+  nz-menu-item
+  tabindex="0"
+  [nzSelected]="selected()"
+  [attr.aria-label]="label() | translate"
+  (click)="select()"
+  (keydown.enter)="select()"
+>
+  <app-flag [code]="flag()" />
+</li>

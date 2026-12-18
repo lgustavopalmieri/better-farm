@@ -1,20 +1,20 @@
-name: web
+name: frontend
 
 on:
   push:
     branches: [develop, main]
     paths:
-      - "apps/web/**"
-      - ".github/workflows/web.yml"
+      - "apps/frontend/**"
+      - ".github/workflows/frontend.yml"
   pull_request:
     branches: [develop, main]
     paths:
-      - "apps/web/**"
-      - ".github/workflows/web.yml"
+      - "apps/frontend/**"
+      - ".github/workflows/frontend.yml"
 
 jobs:
   check:
-    name: lint + typecheck + test + build
+    name: lint + test + build
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -26,12 +26,10 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
       - name: Format check
-        run: pnpm --filter @better-farm/web run format:check
+        run: pnpm --filter @better-farm/frontend run format:check
       - name: Lint
-        run: pnpm --filter @better-farm/web run lint
-      - name: Typecheck
-        run: pnpm --filter @better-farm/web run typecheck
+        run: pnpm --filter @better-farm/frontend run lint
       - name: Test
-        run: pnpm --filter @better-farm/web run test
+        run: pnpm --filter @better-farm/frontend run test
       - name: Build
-        run: pnpm --filter @better-farm/web run build
+        run: pnpm --filter @better-farm/frontend run build

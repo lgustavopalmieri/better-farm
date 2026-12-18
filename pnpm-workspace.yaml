@@ -2,5 +2,13 @@ packages:
   - "apps/*"
   - "packages/*"
   - "infra"
+allowBuilds:
+  "@parcel/watcher": true
+  esbuild: true
+  lmdb: true
+  msgpackr-extract: true
 minimumReleaseAgeExclude:
   - "@testing-library/user-event@14.6.15"
+  - "@siemens/element-ng@51.11.1"
+  - "@siemens/element-theme@51.11.1"
+  - "@siemens/element-translate-ng@51.11.1"
